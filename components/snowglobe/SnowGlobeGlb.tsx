@@ -603,7 +603,7 @@ type Tune = (material: THREE.MeshStandardMaterial) => void;
 // Blender 에서 렌더할 때와 비슷한 밝은 스튜디오를 그림으로 만들어 이 두 재질에만 씁니다.
 const FOIL_MATERIALS = ["W_Balloon_Silver", "W_Balloon_Rainbow"];
 let foilEnvironment: { renderer: THREE.WebGLRenderer; texture: THREE.Texture } | null = null;
-function foilEnvMap(renderer: THREE.WebGLRenderer) {
+export function foilEnvMap(renderer: THREE.WebGLRenderer) {
   if (foilEnvironment?.renderer === renderer) return foilEnvironment.texture;
   const width = 1024;
   const height = 512;

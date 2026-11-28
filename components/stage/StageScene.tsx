@@ -24,6 +24,8 @@ import SnowGlobeModel, {
 import { DayLights, NightBloom, NightLights } from "@/components/SnowGlobeAtmosphere";
 import { HAND_HEIGHT, handSpot } from "@/components/snowglobe/ornamentFlight";
 import Fireworks from "./Fireworks";
+import Confetti from "./Confetti";
+import Glitter from "./Glitter";
 import Snow from "./Snow";
 import VillageBackdrop, { backdropScene } from "./VillageBackdrop";
 import { backdropUniforms } from "./backdropShared";
@@ -484,8 +486,13 @@ function Globe(props: StageSceneProps) {
           plateText={props.plateText}
           reducedMotion={reducedMotion}
         />
-        {/* 새해 스노우볼은 눈 대신 폭죽과 금가루 (차명근). 생일 스노우볼도 눈 대신 폭죽입니다 (김미영) */}
-        {theme.kind === "newyear" || theme.kind === "birthday" ? (
+        {/* 새해 스노우볼은 눈 대신 폭죽과 금가루 (차명근). 생일 스노우볼은 떠다니는 글리터와 펑 터지는 컨페티입니다 (이민정) */}
+        {theme.kind === "birthday" ? (
+          <>
+            <Glitter reducedMotion={reducedMotion} />
+            <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
+          </>
+        ) : theme.kind === "newyear" ? (
           <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
         ) : (
           <Snow color={themeColor(theme, "snow")} shakeSignal={shakeSignal} reducedMotion={reducedMotion} takeDragKick={takeDragKick} />
