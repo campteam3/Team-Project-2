@@ -20,6 +20,9 @@ const TALL = 2.3;
 const WIDE = 1.5;
 // 빛무리의 반지름 (불꽃 높이의 몇 배)
 const HALO = 3.4;
+// 불꽃 길이: 모델 불꽃 높이에 이 값을 곱합니다. 길게 늘어져 보여서 짧게 줄였습니다 (너비는 그대로, 이민정)
+// (모델 불꽃 높이에 예전에는 심지까지 들어 있었고, 심지를 짧게 다시 만든 뒤로는 불꽃만 들어 있습니다)
+const SHORT = 0.8;
 
 const VERTEX = /* glsl */ `
   uniform vec2 uSize;
@@ -29,8 +32,14 @@ const VERTEX = /* glsl */ `
     // 판의 가운데 아래(불꽃이 심지에 닿는 곳)를 기준으로, 늘 화면을 향하되 위아래는 세계의 위쪽을 따릅니다.
     vec4 base = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     float scale = length(modelViewMatrix[0].xyz);
-    vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-    base.xyz += vec3(1.0, 0.0, 0.0) * position.x * uSize.x * scale + up * position.y * uSize.y * scale;
+    // 위에서 내려다보면 세계의 위쪽이 화면 안쪽을 향해 판이 납작하게 찌그러지므로(불꽃이 깨져 보임),
+    // 화면에 비친 위쪽만 쓰고, 그게 짧아지면 화면 위쪽으로 채웁니다. 오른쪽은 늘 그 위쪽에 수직입니다 (이민정)
+    vec3 worldUp = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+    vec2 shown = worldUp.xy; // (flat 은 GLSL 예약어라 쓰지 않습니다)
+    vec2 upOnScreen = normalize(shown + vec2(0.0, 1.0) * (1.0 - smoothstep(0.15, 0.6, length(shown))) + vec2(0.0, 1e-4));
+    vec3 up = vec3(upOnScreen, 0.0);
+    vec3 right = vec3(upOnScreen.y, -upOnScreen.x, 0.0);
+    base.xyz += right * position.x * uSize.x * scale + up * position.y * uSize.y * scale;
     gl_Position = projectionMatrix * base;
   }
 `;
@@ -118,11 +127,11 @@ export default function CandleFlames({ still = false }: { still?: boolean }) {
     const flameGeometry = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     const haloGeometry = new THREE.PlaneGeometry(1, 1);
     const items = FLAMES.map((flame, index) => {
-      const h = flame.height;
+      const h = flame.height * SHORT;
       return {
         position: flame.position,
         height: h,
-        flame: flameMaterial(FLAME_FRAGMENT, [h * WIDE, h * TALL], index + 1),
+        flame: flameMaterial(FLAME_FRAGMENT, [flame.height * WIDE, h * TALL], index + 1),
         halo: flameMaterial(HALO_FRAGMENT, [h * HALO * 2, h * HALO * 2], index + 1),
       };
     });
