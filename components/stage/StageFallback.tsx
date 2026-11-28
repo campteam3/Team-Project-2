@@ -46,7 +46,7 @@ export default function StageFallback({
       {/* 금방 끝나는 로딩에서는 문구가 깜박이지 않게, 조금 기다린 뒤에 나타납니다 */}
       {message && (
         <p className={`stage-loading-text ${poster && !plate ? "stage-loading-text-on-glow" : ""}`}>
-          <span className="rounded-full bg-night-900/75 px-4 py-1.5 text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)]">{message}</span>
+          <span className="rounded-full bg-hint px-4 py-1.5 text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)]">{message}</span>
         </p>
       )}
     </div>

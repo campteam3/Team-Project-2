@@ -65,7 +65,7 @@ const NO_KEYBOARD_KEY = "snowglobe:no-keyboard";
 let keyboardClear = 0;
 
 const HINT_PILL =
-  "max-w-full rounded-full bg-night-900/75 px-4 py-1.5 text-center text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm";
+  "max-w-full rounded-full bg-hint px-4 py-1.5 text-center text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm";
 
 type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
 
