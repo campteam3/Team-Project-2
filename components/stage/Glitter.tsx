@@ -137,7 +137,8 @@ export default function Glitter({ reducedMotion }: Props) {
       mat.uniforms.uTwinkle.value = s.reduced ? 0.5 : 1; // 움직임 줄이기: 반짝임도 느리게
     }
     const geo = geometry.current;
-    if (!geo || s.reduced) return;
+    // 입자 자리(position)는 첫 화면을 그린 뒤 useEffect 에서 넣으므로, 그 전의 프레임은 건너뜁니다 (차명근)
+    if (!geo?.attributes.position || s.reduced) return;
     const swirl = 0.07; // 물이 가운데 축을 도는 빠르기
     const settle = 1 - Math.exp(-dt * 1.4); // 물의 흐름을 따라가는 정도
     const { pos, vel, bob } = s;
