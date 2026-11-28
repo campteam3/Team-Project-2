@@ -598,6 +598,14 @@ const BALLOON_MATERIALS = ["W_Balloon_Pink", "W_Balloon_Rose"];
 
 type Tune = (material: THREE.MeshStandardMaterial) => void;
 
+// 얇은 막(무지갯빛)처럼 기본 재질에는 없는 효과를 쓰는 재질 이름
+const PHYSICAL_MATERIALS = ["W_Balloon_Rainbow"];
+function toPhysical(material: THREE.MeshStandardMaterial) {
+  const physical = new THREE.MeshPhysicalMaterial();
+  THREE.MeshStandardMaterial.prototype.copy.call(physical, material);
+  return physical;
+}
+
 // 은박 풍선: 매끈하고 반짝이는 표면
 function makeBalloon(material: THREE.MeshStandardMaterial) {
   material.roughness = 0.22;
@@ -664,10 +672,34 @@ const MATERIAL_TUNES: Record<string, Tune> = {
   // ── 생일 스노우볼 (김미영) ── 밝은 낮 배경이라 스스로 내는 빛 없이, 부드럽게 윤이 나는 클레이로만 다듬습니다
   W_Cake_Cream: (material) => makeMatte(material, 0.75, 0.3),
   W_Cake_Icing: (material) => makeSoftGloss(material),
+  // 케이크 리본: 광택 나는 연분홍 새틴. 결을 따라 빛이 번지고 겉에 은은한 윤이 돕니다 (이민정)
   W_Cake_Ribbon: (material) => {
     makeSatin(material);
-    makeVivid(material, "#ff7fa9");
+    makeVivid(material, "#ffaac6", 0.28);
+    material.roughness = 0.3;
+    material.envMapIntensity = 0.7;
+    if (material instanceof THREE.MeshPhysicalMaterial) {
+      material.clearcoat = 0.5;
+      material.clearcoatRoughness = 0.2;
+      material.sheen = 0.4;
+      material.sheenColor.set("#ffffff");
+      material.sheenRoughness = 0.35;
+      // Blender 의 결 방향 광택(anisotropy)은 웹에서 결 방향 정보 없이 그리면 화면이 까맣게 깨져서 끕니다
+      material.anisotropy = 0;
+    }
   },
+  // 리본 가운데 하트 보석: 반짝이는 분홍 크리스털과 금테 (이민정)
+  W_Ribbon_Gem: (material) => {
+    makeVivid(material, "#ff7fb0", 0.3);
+    material.roughness = 0.05;
+    material.metalness = 0.1;
+    material.envMapIntensity = 1.6;
+    if (material instanceof THREE.MeshPhysicalMaterial) {
+      material.clearcoat = 1;
+      material.clearcoatRoughness = 0.03;
+    }
+  },
+  W_Ribbon_Gold: (material) => makeGold(material, 0.2),
   W_Stand_Body: (material) => makeSoftGloss(material),
   // 분홍 풍선 · 초 · 분홍 선물 상자: 푸른 기 없이 맑은 분홍으로
   W_Balloon_Pink: (material) => {
@@ -680,6 +712,25 @@ const MATERIAL_TUNES: Record<string, Tune> = {
   },
   W_Gift_Pink: (material) => makeVivid(material, "#ff8fb3", 0.35),
   W_Balloon_Pearl: (material) => makeBalloon(material),
+  // 무지갯빛 풍선 (꽃 하나 · 하트 하나): 연보라 은박에, 보는 각도에 따라 분홍 · 하늘 · 민트가 도는 얇은 막 (이민정)
+  W_Balloon_Rainbow: (material) => {
+    makeBalloon(material);
+    material.color.set("#ead6ff");
+    material.metalness = 0.55;
+    material.roughness = 0.14;
+    material.envMapIntensity = 1.1;
+    if (material instanceof THREE.MeshPhysicalMaterial) {
+      material.iridescence = 1;
+      material.iridescenceIOR = 1.4;
+      material.iridescenceThicknessMinimum = 250;
+      material.iridescenceThicknessMaximum = 700;
+    }
+  },
+  // 꽃 풍선 가운데 공: 따뜻한 주황
+  W_Balloon_Center: (material) => {
+    makeBalloon(material);
+    makeVivid(material, "#ffa43a", 0.25);
+  },
   W_Balloon_Silver: (material) => {
     makeBalloon(material);
     material.metalness = 0.85;
@@ -1250,6 +1301,9 @@ export type GlobeLook = {
   // 새해 스노우볼에서는 선물 자리가 떡국(+소반), 눈사람 자리가 담장(+까치)입니다.
   showGifts?: boolean;
   showSnowman?: boolean;
+  // 생일 스노우볼의 꽃 풍선(왼쪽) · 하트 풍선(오른쪽). 선물 상자는 showGifts 를 함께 씁니다 (이민정)
+  showFlowers?: boolean;
+  showHearts?: boolean;
   // 새해 스노우볼의 윷가락(조각보) · 복조리
   showYut?: boolean;
   showBokjori?: boolean;
@@ -1281,7 +1335,7 @@ function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrengt
 }
 
 // 스노우볼 본체. 유리, 전구 줄, 별, 명패와 재질 값을 웹에 맞게 바꿉니다.
-export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, showGifts = true, showSnowman = true, showYut = true, showBokjori = true }: GlobeLook) {
+export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true }: GlobeLook) {
   const { scene } = useGLTF(globeModelUrl(kind));
 
   // 글꼴이 늦게 불러와지면 명패 글자를 그 글꼴로 다시 그립니다.
@@ -1346,6 +1400,10 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       // 꾸미기 소품: 고른 것만 보입니다.
       if (child.name.startsWith("w_Gift_")) child.visible = showGifts;
       if (child.name.startsWith("w_Snowman")) child.visible = showSnowman;
+      // 생일 스노우볼의 소품: 선물 상자 묶음, 꽃 풍선, 하트 풍선
+      if (child.name === "w_Gifts") child.visible = showGifts;
+      if (child.name.startsWith("w_Balloons_L")) child.visible = showFlowers;
+      if (child.name.startsWith("w_Balloons_R")) child.visible = showHearts;
       // 새해 스노우볼의 소품: 담장(+까치), 떡국(+소반)
       if (child.name.startsWith("w_HanokWall") || child.name.startsWith("w_Magpie")) child.visible = showSnowman;
       if (child.name.startsWith("w_Soban") || child.name.startsWith("w_Tteokguk")) child.visible = showGifts;
@@ -1421,7 +1479,8 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       }
       let next = tuned.get(name);
       if (!next) {
-        next = material.clone();
+        // 무지갯빛 풍선은 얇은 막 효과(iridescence)가 있는 재질이어야 해서, 기본 재질로 왔으면 바꿔 담습니다 (이민정)
+        next = PHYSICAL_MATERIALS.includes(name) && !(material instanceof THREE.MeshPhysicalMaterial) ? toPhysical(material) : material.clone();
         tune(next);
         if (name === TREE_MATERIAL && treeColor) recolor(next, treeColor, 0.2);
         if (name === TRUNK_MATERIAL && trunkColor) recolor(next, trunkColor, 0.1);
@@ -1470,7 +1529,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       mesh.renderOrder = 10;
     }
     return copy;
-  }, [scene, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, showGifts, showSnowman, showYut, showBokjori]);
+  }, [scene, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts]);
 
   // 새해 스노우볼의 마당 그림자: 꾸미기에서 끈 소품은 그림자도 지웁니다
   useEffect(() => {

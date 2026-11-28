@@ -50,7 +50,7 @@ export default function CustomizeDock({ theme, part, onPart, onPick, onNext }: P
   const current = parts.find((p) => p.key === part) ?? parts[0];
   // 소품은 여러 개를 켜고 끄고, 나머지는 하나만 고릅니다
   const isOn = (id: string) => (part === "prop" ? hasProp(theme.prop, id as PropItem) : theme[part] === id);
-  const pick = (id: string) => onPick(part, part === "prop" ? toggleProp(theme.prop, id as PropItem) : id);
+  const pick = (id: string) => onPick(part, part === "prop" ? toggleProp(theme.prop, id as PropItem, theme.kind) : id);
   // 휴대폰: 네 칸까지는 줄을 꽉 채워 똑같은 너비로 나누고(소품 4개), 그보다 많으면 옆으로 밀어서 넘깁니다(트리 · 받침대 색)
   const slides = current.options.length > 4;
   // 소품은 네 가지를 저마다 켜고 끕니다. 네 가지를 함께 놓을 수 있습니다 (이민정)

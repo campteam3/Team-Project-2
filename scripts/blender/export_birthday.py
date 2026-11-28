@@ -29,9 +29,8 @@ DECIMATE = {
     "Cake_BottomCream": 0.2,
     "Cake_Icing": 0.25,
     "Cake_Body": 0.25,
-    "Cake_Ribbon": 0.4,
-    "Balloons_L": 0.35,
-    "Balloons_R": 0.35,
+    # 리본 · 풍선은 scripts/blender/birthday_ribbon.py · birthday_balloons.py 가 처음부터 가볍게 만들어서 줄이지 않습니다
+    # (줄이면 얇은 리본 · 보석 · 꽃잎 모양이 깨집니다. 이민정)
     "Stand_Beads": 0.5,
     "Gift": 0.5,
 }
