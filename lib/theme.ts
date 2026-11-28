@@ -86,12 +86,15 @@ export const THEME_PARTS: ThemePartInfo[] = [
 
 export const DEFAULT_THEME: GlobeTheme = { tree: "green", prop: "both", base: "red", snow: "white", kind: "christmas" };
 
+// 생일 스노우볼의 소품: 꽃 풍선 · 하트 풍선 · 선물 상자를 모두 켠 값 (이민정)
+const BIRTHDAY_PROPS = "gift+flowers+hearts";
+
 // 그 주제로 처음 만들 때의 테마
 // 새해 스노우볼은 소품 네 가지(담장 · 떡국 · 윷 · 복조리)를 모두 켠 채로 시작합니다
-// 생일 스노우볼은 화이트 케이크 · 연보라 받침대로 시작합니다 (김미영)
+// 생일 스노우볼은 화이트 케이크 · 연보라 받침대, 소품 세 가지(꽃 풍선 · 하트 풍선 · 선물)를 모두 켠 채로 시작합니다 (김미영 · 이민정)
 export const defaultTheme = (kind: GlobeKind): GlobeTheme =>
   kind === "birthday"
-    ? { ...DEFAULT_THEME, kind, tree: "white", base: "lavender", prop: "none" }
+    ? { ...DEFAULT_THEME, kind, tree: "white", base: "lavender", prop: BIRTHDAY_PROPS }
     : { ...DEFAULT_THEME, kind, prop: kind === "newyear" ? "both+yut+bokjori" : DEFAULT_THEME.prop };
 
 // 새해 스노우볼의 꾸미기: 트리 · 눈이 없어서 소품과 받침대만 고릅니다.
@@ -111,8 +114,9 @@ const NEWYEAR_PARTS: ThemePartInfo[] = [
   THEME_PARTS.find((p) => p.key === "base")!,
 ];
 
-// 생일 스노우볼의 꾸미기: 케이크 색과 받침대 색만 고릅니다. 풍선 · 선물 상자는 늘 있습니다. (김미영)
+// 생일 스노우볼의 꾸미기: 케이크 색, 소품, 받침대 색을 고릅니다. (김미영 · 소품: 이민정)
 // 케이크 색은 트리 자리("tree")에 저장합니다. 케이크 색마다 아이싱 · 풍선 색이 함께 바뀝니다 (아래 BIRTHDAY_CAKES).
+// 소품은 꽃 풍선(왼쪽) · 하트 풍선(오른쪽) · 선물 상자(케이크 둘레)를 저마다 켜고 끕니다. 크리스마스와 같은 소품 값("prop")에 저장합니다.
 // 받침대는 모델 원래 색인 연보라가 기본이고, 나머지는 크리스마스 받침대와 같은 색입니다.
 const BIRTHDAY_PARTS: ThemePartInfo[] = [
   {
@@ -124,6 +128,15 @@ const BIRTHDAY_PARTS: ThemePartInfo[] = [
       { id: "sky", label: "하늘", color: "#B9D8F4" },
       { id: "green", label: "초록", color: "#C4E6C5" },
       { id: "brown", label: "초코", color: "#9A6747" },
+    ],
+  },
+  {
+    key: "prop",
+    label: "소품",
+    options: [
+      { id: "flowers", label: "꽃 풍선", color: "#E4D4F7", icon: "/icons/prop-flower-balloon.svg" },
+      { id: "hearts", label: "하트 풍선", color: "#F7B6CF", icon: "/icons/prop-heart-balloon.svg" },
+      { id: "gift", label: "선물", color: "#C8363D", icon: "/icons/prop-gift.svg" },
     ],
   },
   {
@@ -161,9 +174,13 @@ export function themeOption(part: ThemePart, id: string, kind?: GlobeKind): Them
 //  - 루돌프("reindeer") · 과자집("house"): 앞자리가 비어 있으면 거기에(루돌프는 눈사람 자리, 과자집은 선물 자리),
 //    차 있으면 옆 · 뒤 자리에 놓입니다 (components/snowglobe/SnowGlobeGlb.tsx 의 GlobeExtras)
 //  - 새해 스노우볼의 윷("yut") · 복조리("bokjori")는 저마다 따로 자리가 있습니다 (차명근)
-export type PropItem = "gift" | "snowman" | "reindeer" | "house" | "yut" | "bokjori";
+//  - 생일 스노우볼의 꽃 풍선("flowers") · 하트 풍선("hearts") · 선물 상자("gift") (이민정)
+export type PropItem = "gift" | "snowman" | "reindeer" | "house" | "yut" | "bokjori" | "flowers" | "hearts";
 // 저장하는 값에 적는 순서
-const PROP_ORDER: PropItem[] = ["snowman", "reindeer", "gift", "house", "yut", "bokjori"];
+const PROP_ORDER: PropItem[] = ["snowman", "reindeer", "gift", "house", "yut", "bokjori", "flowers", "hearts"];
+// 생일 스노우볼에서 소품을 모두 끈 값. 예전 생일 스노우볼은 소품을 고를 수 없어 "none" 으로 저장되어 있었고
+// 그때도 풍선 · 선물이 모두 보였으므로, 생일의 "none" 은 "모두 켬"으로 읽고, 정말 모두 끈 것은 이 값으로 저장합니다.
+const BIRTHDAY_BARE = "bare";
 
 // 놓인 소품 → 저장하는 값. 놓인 것을 위 순서대로 "+" 로 이어 적습니다 (예: "reindeer+house", "snowman+house", "bokjori").
 // 예전부터 쓰던 값은 그대로입니다: 눈사람 + 선물 상자는 "both" 로 줄여 적고(예: "both+yut+bokjori", "both+reindeer+house"), 아무것도 없으면 "none".
@@ -174,12 +191,12 @@ function propValue(items: PropItem[]): string {
   return names.join("+") || "none";
 }
 
-// 저장할 수 있는 값 전부 (소품 6가지를 저마다 켜고 끈 64가지)
-const PROP_VALUES = Array.from({ length: 2 ** PROP_ORDER.length }, (_, bits) => propValue(PROP_ORDER.filter((_, index) => bits & (1 << index))));
+// 저장할 수 있는 값 전부 (소품 8가지를 저마다 켜고 끈 256가지 + 생일의 "모두 끔")
+const PROP_VALUES = [...Array.from({ length: 2 ** PROP_ORDER.length }, (_, bits) => propValue(PROP_ORDER.filter((_, index) => bits & (1 << index)))), BIRTHDAY_BARE];
 
 // 저장된 값 → 놓인 소품. 모르는 값은 예전처럼 둘 다(눈사람 + 선물 상자)로 봅니다.
 function propItems(prop: string): PropItem[] {
-  if (prop === "none") return [];
+  if (prop === "none" || prop === BIRTHDAY_BARE) return [];
   if (!PROP_VALUES.includes(prop)) return ["snowman", "gift"];
   return prop.split("+").flatMap((item) => (item === "both" ? ["snowman", "gift"] : [item])) as PropItem[];
 }
@@ -188,9 +205,11 @@ function propItems(prop: string): PropItem[] {
 export const hasProp = (prop: string, item: PropItem) => propItems(prop).includes(item);
 
 // 소품 하나를 켜거나 끈 뒤의 소품 값. 다른 소품은 그대로입니다.
-export function toggleProp(prop: string, item: PropItem): string {
+// kind: 생일 스노우볼에서 모두 끄면 "none" 대신 "bare" 로 저장합니다 (위 BIRTHDAY_BARE 참고)
+export function toggleProp(prop: string, item: PropItem, kind?: GlobeKind): string {
   const items = propItems(prop);
-  return propValue(items.includes(item) ? items.filter((other) => other !== item) : [...items, item]);
+  const next = propValue(items.includes(item) ? items.filter((other) => other !== item) : [...items, item]);
+  return kind === "birthday" && next === "none" ? BIRTHDAY_BARE : next;
 }
 
 export const themeColor = (theme: GlobeTheme, part: ThemePart) => themeOption(part, theme[part], theme.kind).color;
@@ -211,6 +230,8 @@ export function parseTheme(value: unknown): GlobeTheme {
     const known = part.key === "prop" ? PROP_VALUES.includes(id as string) : options.some((o) => o.id === id);
     if (typeof id === "string" && known) theme[part.key] = id;
   }
+  // 예전 생일 스노우볼("none")은 풍선 · 선물이 모두 보이던 그대로 읽습니다
+  if (kind === "birthday" && theme.prop === "none") theme.prop = BIRTHDAY_PROPS;
   return theme;
 }
 
