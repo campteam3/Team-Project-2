@@ -109,7 +109,8 @@ export default function CustomizeDock({ theme, part, onPart, onPick, onNext }: P
       {/* 휴대폰: 도크 두 개 — 위는 꾸밀 곳 4칸, 아래는 고른 곳의 선택지 한 줄(그림만) + 완료 (항상 보임) */}
       <div className="flex w-full flex-col gap-2 sm:hidden">
         <Dock label="꾸밀 곳" className="w-full">
-          <div className="grid w-full grid-cols-4 gap-1" role="group" aria-label="꾸밀 곳">
+          {/* 꾸밀 곳이 몇 개든(크리스마스 4 · 생일 3 · 새해 2) 같은 너비로 줄을 꽉 채웁니다. 4칸에 맞춰 두면 왼쪽으로 쏠려 비어 보였습니다 (김미영) */}
+          <div className="grid w-full gap-1" style={{ gridTemplateColumns: `repeat(${parts.length}, minmax(0, 1fr))` }} role="group" aria-label="꾸밀 곳">
             {parts.map((p) => {
               const selected = p.key === part;
               return (

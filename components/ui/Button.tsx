@@ -13,7 +13,7 @@ const base =
   "inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[15px] transition duration-200 ease-soft active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 sm:h-[52px] sm:px-7 sm:text-base";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent font-bold text-on-accent shadow-[0_6px_20px_rgba(200,54,61,0.35)] hover:bg-accent-hover",
+  primary: "bg-accent font-bold text-on-accent shadow-[0_6px_20px_var(--color-accent-shadow)] hover:bg-accent-hover",
   secondary: "border border-glass-border bg-glass font-semibold text-ink hover:bg-glass-strong",
 };
 

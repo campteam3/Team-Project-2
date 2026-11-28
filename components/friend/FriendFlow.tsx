@@ -129,7 +129,7 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
               : `아직 ${item.subj} 없어요. 첫 번째로 마음을 달아 주세요`
         }
         hint={full ? "자리가 모두 찼어요. 이제 마음은 더 달 수 없어요" : HINT}
-        hintMobile={full ? "자리가 모두 찼어요. 이제 마음은 더 달 수 없어요" : HINT_MOBILE}
+        hintMobile={full ? "자리가 모두 찼어요. 이제 마음은 더 달 수 없어요" : common.hintMobile}
         highlightId={mine?.id}
         // 내가 단 오너먼트는 모두 "내 오너먼트" 말풍선으로 알려 줍니다 (FEEDBACK A6)
         pinId={mine?.id}

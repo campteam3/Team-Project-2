@@ -40,7 +40,7 @@ export function NameplateInput({
     <div className="relative flex flex-col items-center">
       {!value && (
         <p
-          className="pointer-events-none absolute bottom-full mb-3 animate-rise whitespace-nowrap rounded-full border border-glass-border bg-night-900/90 px-3.5 py-1.5 text-sm font-bold text-glow shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+          className="off-plate pointer-events-none absolute bottom-full mb-3 animate-rise whitespace-nowrap rounded-full border border-glass-border bg-night-900/90 px-3.5 py-1.5 text-sm font-bold text-glow shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
           aria-hidden="true"
         >
           {prompt}
@@ -48,11 +48,11 @@ export function NameplateInput({
         </p>
       )}
       <label
-        className={`${PLATE} ${size} flex h-[52px] cursor-text items-center justify-center gap-1.5 rounded-xl bg-glow px-3.5 shadow-[0_0_24px_rgba(242,196,109,0.45),0_6px_16px_rgba(0,0,0,0.35)] outline outline-2 outline-offset-2 outline-ink focus-within:outline-[3px]`}
+        className={`${PLATE} ${size} flex h-[52px] cursor-text items-center justify-center gap-1.5 rounded-xl bg-plate px-3.5 shadow-[0_0_20px_rgba(248,227,176,0.55),0_6px_16px_rgba(0,0,0,0.28)] outline outline-2 outline-offset-2 outline-white focus-within:outline-[3px]`}
       >
         <span className="sr-only">{srLabel}</span>
         {/* 닉네임 칸: 안 보이는 글자(같은 내용)가 너비를 정하고, 입력칸이 그 너비를 그대로 씁니다. 그래서 적은 만큼만 넓어지고 잘리지 않습니다 */}
-        <span className="inline-grid min-w-0 grid-cols-[minmax(0,1fr)] items-center overflow-hidden rounded-lg border-b-2 border-dashed border-night-900/50 bg-white/45 py-1 pl-2.5 pr-1.5 transition-colors duration-200 focus-within:border-solid focus-within:border-night-900 focus-within:bg-white/70">
+        <span className="inline-grid min-w-0 grid-cols-[minmax(0,1fr)] items-center overflow-hidden rounded-lg border-b-2 border-dashed border-night-900/50 bg-white/55 py-1 pl-2.5 pr-1.5 transition-colors duration-200 focus-within:border-solid focus-within:border-night-900 focus-within:bg-white/70">
           {/* 오른쪽에 반 글자만큼 여유를 둡니다. 너비가 글자와 딱 맞으면 아이폰에서 커서 자리만큼 글자가 밀려 왼쪽이 살짝 잘려 보입니다 */}
           <span className="invisible col-start-1 row-start-1 whitespace-pre pr-[0.5em] font-bold" aria-hidden="true">
             {value || PLACEHOLDER}
