@@ -7,10 +7,12 @@
     "compress:models": "node scripts/compress-models.mjs",
     "prebuild": "node scripts/compress-models.mjs",
     "build": "next build",
+    "build:ait": "node scripts/build-ait.mjs",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@apps-in-toss/web-framework": "^3.11.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",

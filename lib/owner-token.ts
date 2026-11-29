@@ -27,5 +27,5 @@ export function clearOwnerToken(nickname: string) {
   }
 }
 
-// 닉네임을 주소에 넣을 때 쓰는 경로
-export const globePath = (nickname: string) => `/globe/${encodeURIComponent(nickname.trim().toLowerCase())}`;
+// 닉네임을 주소에 넣을 때 쓰는 경로 (앱인토스 번들에서는 주소 규칙이 달라 lib/ait.ts 에서 정합니다)
+export { globePath } from "./ait";

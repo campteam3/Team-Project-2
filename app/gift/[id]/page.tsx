@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import GiftView from "@/components/gift/GiftView";
+import { AIT_PAGE, IS_AIT } from "@/lib/ait";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 // 받은 기념 메시지 /gift/<번호> (FEEDBACK F1)
@@ -9,7 +10,11 @@ import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 const TITLE = "기념 메시지가 도착했어요";
 const DESCRIPTION = "눌러서 메시지를 열어 보세요.";
 
+// 앱인토스 번들에는 서버가 없어서 이 페이지를 /gift/view 한 장만 미리 만들어 둡니다 (번호는 ?id= 로 받음, lib/ait.ts)
+export const generateStaticParams = IS_AIT ? async () => [{ id: AIT_PAGE }] : undefined;
+
 export async function generateMetadata({ params }: PageProps<"/gift/[id]">): Promise<Metadata> {
+  if (IS_AIT) return { title: TITLE, description: DESCRIPTION };
   const { id } = await params;
   return {
     title: TITLE,
@@ -47,7 +52,7 @@ export default function GiftPage() {
       <Suspense fallback={null}>
         <GiftView />
       </Suspense>
-      <DynamicMarker />
+      {IS_AIT ? null : <DynamicMarker />}
     </>
   );
 }

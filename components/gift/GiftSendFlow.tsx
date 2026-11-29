@@ -11,6 +11,7 @@ import MessageCard from "@/components/friend/MessageCard";
 import OrnamentPickDock from "@/components/friend/OrnamentPickDock";
 import ShareDock from "@/components/owner/ShareDock";
 import GiftOrnamentScene from "@/components/gift/GiftOrnamentScene";
+import { giftShareUrl } from "@/lib/ait";
 import Stage from "@/components/stage/Stage";
 import { useNotice } from "@/components/stage/useNotice";
 import { createGift } from "@/lib/api";
@@ -139,7 +140,7 @@ export default function GiftSendFlow() {
     );
   }
 
-  const url = `${window.location.origin}/gift/${giftId}`;
+  const url = giftShareUrl(giftId);
   return (
     <Stage
       theme={theme}
