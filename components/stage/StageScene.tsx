@@ -9,9 +9,9 @@
 //    명판 위 글자 · 닉네임 입력칸은 Stage 가 일반 HTML 로 그 자리에 둡니다
 //    (drei 의 Html 은 React 19.3 과 충돌해 쓰지 않습니다).
 
-import { useProgress } from "@react-three/drei";
+import { useGLTF, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { Ornament } from "@/lib/api";
 import { themeColor, type GlobeTheme } from "@/lib/theme";
@@ -22,7 +22,7 @@ import SnowGlobeModel, {
   ornamentPosition,
 } from "./SnowGlobeModel";
 import { DayLights, NightBloom, NightLights } from "@/components/SnowGlobeAtmosphere";
-import { HAND_HEIGHT, handSpot } from "@/components/snowglobe/ornamentFlight";
+import { HAND_HEIGHT, HAND_Y, handSpot } from "@/components/snowglobe/ornamentFlight";
 import Fireworks from "./Fireworks";
 import Confetti from "./Confetti";
 import Glitter from "./Glitter";
@@ -30,6 +30,8 @@ import Snow from "./Snow";
 import VillageBackdrop, { backdropScene } from "./VillageBackdrop";
 import { backdropUniforms } from "./backdropShared";
 import { toShape } from "@/lib/snowglobe";
+import { globeModelUrl } from "@/components/snowglobe/SnowGlobeGlb";
+import { BIRTHDAY_ORNAMENT_URL, NEWYEAR_ORNAMENT_URL, ORNAMENT_URL } from "@/components/snowglobe/OrnamentGlb";
 
 export type GlobeLayout = {
   height: number; // 스노우볼(구+받침대)이 차지할 화면 높이 비율
@@ -67,6 +69,7 @@ export type StageSceneProps = {
   shakeSignal: number;
   reducedMotion: boolean;
   onReady?: () => void; // 스노우볼과 배경이 다 그려졌을 때 한 번
+  preloadKinds?: GlobeTheme["kind"][]; // 다 그려진 뒤 뒤에서 미리 받아 둘 다른 주제의 모델
   // 대체 화면(같은 배경 그림)이 위에 덮여 있는 동안인지. 이때는 배경 그림을 서서히 나타내지 않고 바로 그립니다:
   // 가려져 보이지 않는 0.5초를 기다리느라 대체 화면이 늦게 걷히지 않게 (이민정)
   covered?: boolean;
@@ -363,6 +366,11 @@ function Globe(props: StageSceneProps) {
         handSpot.x = (spot.x - size.width / 2) * toWorld;
         handSpot.y = (size.height / 2 - spot.y) * toWorld;
         handSpot.height = Math.min(HAND_HEIGHT, spot.size * toWorld);
+      } else {
+        // 휴대폰: 고르던 화면과 같은 자리 · 크기 (메시지 카드가 위에 겹쳐 뜸)
+        handSpot.x = 0;
+        handSpot.y = HAND_Y;
+        handSpot.height = HAND_HEIGHT;
       }
     }
     // 손에 든 단계로 바로 들어온 경우에는 스노우볼이 내려가는 모습이 보이지 않게, 처음부터 아래에 둡니다
@@ -486,20 +494,45 @@ function Globe(props: StageSceneProps) {
           plateText={props.plateText}
           reducedMotion={reducedMotion}
         />
-        {/* 새해 스노우볼은 눈 대신 폭죽과 금가루 (차명근). 생일 스노우볼은 떠다니는 글리터와 펑 터지는 컨페티입니다 (이민정) */}
-        {theme.kind === "birthday" ? (
-          <>
-            <Glitter reducedMotion={reducedMotion} />
-            <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} palette={theme.snow} />
-          </>
-        ) : theme.kind === "newyear" ? (
-          <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
-        ) : (
-          <Snow color={themeColor(theme, "snow")} shakeSignal={shakeSignal} reducedMotion={reducedMotion} takeDragKick={takeDragKick} />
-        )}
+        {/* 새해 스노우볼은 눈 대신 폭죽과 금가루 (차명근). 생일 스노우볼은 떠다니는 글리터와 펑 터지는 컨페티입니다 (이민정)
+            유리 안의 효과는 그 주제의 스노우볼 모델을 다 받은 뒤에 그립니다. 주제를 바꾸면 새 모델을 받는 동안 효과만 먼저 떠 보였습니다 */}
+        <Suspense fallback={null}>
+          <AfterGlobe kind={theme.kind}>
+            {theme.kind === "birthday" ? (
+              <>
+                <Glitter reducedMotion={reducedMotion} />
+                <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} palette={theme.snow} />
+              </>
+            ) : theme.kind === "newyear" ? (
+              <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
+            ) : (
+              <Snow color={themeColor(theme, "snow")} shakeSignal={shakeSignal} reducedMotion={reducedMotion} takeDragKick={takeDragKick} />
+            )}
+          </AfterGlobe>
+        </Suspense>
       </group>
     </>
   );
+}
+
+// 지금 스노우볼이 다 그려진 뒤, 다른 주제의 스노우볼 · 오너먼트 모델을 뒤에서 미리 받아 둡니다 (이민정).
+// 첫 화면에서 주제를 바꿀 때 기다리지 않게 합니다. 지금 화면을 받는 데 방해되지 않도록 잠깐 쉬었다가 받고, 이미 받은 것은 다시 받지 않습니다.
+// (주제를 바꾸지 않아도 데이터를 더 쓰므로 첫 화면에서만 씁니다)
+function preloadLater(kinds?: GlobeTheme["kind"][]) {
+  if (!kinds?.length) return;
+  window.setTimeout(() => {
+    for (const kind of kinds) {
+      useGLTF.preload(globeModelUrl(kind));
+      useGLTF.preload(kind === "newyear" ? NEWYEAR_ORNAMENT_URL : kind === "birthday" ? BIRTHDAY_ORNAMENT_URL : ORNAMENT_URL);
+    }
+  }, 600);
+}
+
+// 그 주제의 스노우볼 모델을 다 받을 때까지 기다렸다가 children 을 그립니다 (이민정).
+// 모델은 SnowGlobeModel 이 받는 것과 같은 주소라 한 번만 받고, 이미 받았으면 바로 그립니다.
+function AfterGlobe({ kind, children }: { kind: GlobeTheme["kind"]; children: ReactNode }) {
+  useGLTF(globeModelUrl(kind));
+  return <>{children}</>;
 }
 
 // 스노우볼과 배경 그림이 다 그려졌을 때 한 번 알려 줍니다. Stage 가 이때 대체 화면(흐린 스노우볼 그림)을 걷어 냅니다.
@@ -540,7 +573,7 @@ export default function StageScene(props: StageSceneProps) {
       <VillageBackdrop scene={backdropScene(props.theme.kind)} instant={props.covered} />
       <Globe {...props} />
       <NightBloom />
-      {props.onReady && <ReadyWatch onReady={props.onReady} />}
+      {props.onReady && <ReadyWatch onReady={() => { props.onReady?.(); preloadLater(props.preloadKinds); }} />}
     </Canvas>
   );
 }

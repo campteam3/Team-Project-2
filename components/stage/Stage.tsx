@@ -88,6 +88,7 @@ export type StageProps = {
   highlightId?: string; // 빛나게 보여 줄 오너먼트
   onSelectOrnament?: (id: string) => void; // 오너먼트를 눌렀을 때 (주인 화면)
   extraShake?: number; // 바깥에서 눈을 날리고 싶을 때 이 값을 늘립니다 (예: 스노우볼 열기)
+  preloadKinds?: GlobeKind[]; // 지금 스노우볼이 다 그려진 뒤, 이 주제들의 모델을 뒤에서 미리 받아 둡니다 (첫 화면의 주제 바꾸기를 빠르게, 이민정)
   arrivingId?: string; // 지금 막 달리는 오너먼트
   heldId?: string; // 손에 든 오너먼트: 이것만 화면 가운데에 크게 띄우고 스노우볼은 화면 아래로 내려 둡니다 (마음 달기 2단계, 이민정)
   focusId?: string; // 이 오너먼트가 정면에 오도록 스노우볼을 돌립니다
@@ -270,7 +271,9 @@ export default function Stage(props: StageProps) {
   }, []);
 
   // 손에 든 오너먼트(heldId)를 띄울 빈 곳: 가운데의 px 좌표와 들어갈 수 있는 크기 (3D 무대 왼쪽 위에서부터, 이민정)
-  // 메시지 카드에 가리지 않게, 제목과 카드 사이(휴대폰)나 카드 왼쪽(넓은 화면) 가운데 더 넓은 쪽을 고릅니다.
+  // 넓은 화면은 메시지 카드에 가리지 않게 카드 왼쪽에 띄웁니다.
+  // 휴대폰처럼 카드가 아래에 오는 화면은 빈 곳이 좁아 오너먼트가 너무 작아지므로, 고르던 화면(1단계)과 같은 크기 · 자리 그대로 두고
+  // 카드가 그 위에 겹쳐 뜹니다 (null 을 돌려주면 무대가 기본 자리 · 크기를 씁니다).
   const getHandSpot = useCallback(() => {
     const stage = sceneEl.current?.getBoundingClientRect();
     const head = headerEl.current?.getBoundingClientRect();
@@ -284,7 +287,7 @@ export default function Stage(props: StageProps) {
       // 카드 왼쪽: 카드 높이의 가운데보다 조금 위
       return { x: (stage.left + box.left) / 2 - stage.left, y: box.top + box.height * 0.42 - stage.top, size: Math.max(24, beside * 0.8) };
     }
-    return { x: stage.width / 2, y: (head.bottom + box.top) / 2 - stage.top, size: Math.max(24, above) };
+    return null;
   }, []);
 
   // 화면 키보드 (FEEDBACK A2).
@@ -618,6 +621,7 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
             shakeSignal={shakeSignal + extraShake}
             reducedMotion={reducedMotion}
             onReady={onSceneReady}
+            preloadKinds={props.preloadKinds}
             covered={cover && !sceneReady}
           />
         ) : scene ? (

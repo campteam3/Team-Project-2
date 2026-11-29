@@ -6,7 +6,7 @@ import ModelPreload from "@/components/ModelPreload";
 import GlobeStatus from "@/components/stage/GlobeStatus";
 import { getGlobe } from "@/lib/api";
 import { AIT_PAGE, IS_AIT } from "@/lib/ait";
-import { OG_IMAGE, SITE_NAME } from "@/lib/site";
+import { ogImageFor, SITE_NAME } from "@/lib/site";
 import { itemWord, KIND_EDGE, toKind, type GlobeKind } from "@/lib/theme";
 
 // 주소의 닉네임 (풀 수 없는 주소면 그대로, 20자까지)
@@ -39,10 +39,12 @@ export async function generateMetadata({ params }: PageProps<"/globe/[id]">): Pr
   const nickname = nicknameOf(id);
 
   const isDemo = nickname.toLowerCase() === "demo";
+  const kind = await kindOf(nickname);
+  const image = ogImageFor(kind); // 미리보기 그림도 주제를 따릅니다 (생일 · 새해는 그 주제의 스노우볼, 이민정)
   const title = isDemo ? "샘플 스노우볼" : `${nickname} 님의 스노우볼`;
   const description = isDemo
     ? "친구들의 메시지가 오너먼트로 달리는 스노우볼을 미리 구경해 보세요."
-    : `${nickname} 님의 스노우볼에 마음을 담은 ${itemWord(await kindOf(nickname)).obj} 달아 주세요.`;
+    : `${nickname} 님의 스노우볼에 마음을 담은 ${itemWord(kind).obj} 달아 주세요.`;
 
   return {
     title,
@@ -54,9 +56,9 @@ export async function generateMetadata({ params }: PageProps<"/globe/[id]">): Pr
       title,
       description,
       url: `/globe/${encodeURIComponent(nickname.toLowerCase())}`,
-      images: [OG_IMAGE],
+      images: [image],
     },
-    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
 
