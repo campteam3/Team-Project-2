@@ -112,6 +112,22 @@ export const defaultTheme = (kind: GlobeKind): GlobeTheme =>
 // 소품 값은 크리스마스와 같은 것을 씁니다: 담장(+까치) = 눈사람 자리("snowman"), 떡국(+소반) = 선물 자리("gift").
 const NEWYEAR_PARTS: ThemePartInfo[] = [
   {
+    // 양 털 색 (이민정, 2026-11-29). 트리 자리("tree")에 저장합니다. 얼굴 · 귀 · 다리는 늘 크림색이고 몸통 털만 바뀝니다.
+    // 기본(green)은 모델 원래 색인 하얀 양입니다 (예전에 저장한 새해 스노우볼의 tree 값이 "green" 이라 id 를 그대로 씀).
+    // 2027년은 정미년(붉은 양의 해)이라 붉은 양을 넣었습니다
+    key: "tree",
+    label: "양",
+    options: [
+      { id: "green", label: "하얀 양", color: "#F4EFE6" },
+      { id: "red", label: "붉은 양", color: "#D9574E" },
+      { id: "pink", label: "연분홍 양", color: "#F3C6C4" },
+      { id: "cream", label: "금빛 양", color: "#F0D9A8" },
+      { id: "sky", label: "하늘 양", color: "#C8DBEE" },
+      { id: "lavender", label: "연보라 양", color: "#D9CBEC" },
+      { id: "black", label: "검은 양", color: "#4B4B53" },
+    ],
+  },
+  {
     key: "prop",
     label: "소품",
     options: [
@@ -122,7 +138,21 @@ const NEWYEAR_PARTS: ThemePartInfo[] = [
       { id: "bokjori", label: "복조리", color: "#EAD3A0", icon: "/icons/prop-bokjori.svg" },
     ],
   },
-  THEME_PARTS.find((p) => p.key === "base")!,
+  {
+    key: "base",
+    label: "받침대",
+    // 한옥 기단(화강석 벽 · 회색 벽돌) 받침대의 돌 색 (이민정, 2026-11-29). 돌 그림에 이 색을 입혀 결 · 줄눈은 그대로 둡니다.
+    // id 는 크리스마스 받침대와 같은 값을 써서, 예전에 저장한 받침대도 이 색들 중 하나로 보입니다. 기본(red)은 그림 원래 색(화강석)
+    options: [
+      { id: "red", label: "화강석", color: "#A9A7A3" },
+      { id: "white", label: "미색", color: "#E4DACA" },
+      { id: "wood", label: "황토", color: "#C9A27A" },
+      { id: "pink", label: "분홍 사암", color: "#D8B2A7" },
+      { id: "green", label: "청자", color: "#9DBDB0" },
+      { id: "night", label: "청회색", color: "#8F9BB0" },
+      { id: "black", label: "먹색", color: "#5D6067" },
+    ],
+  },
 ];
 
 // 생일 스노우볼의 꾸미기: 케이크 색, 소품, 컨페티 색, 받침대 색을 고릅니다. (김미영 · 소품 · 컨페티: 이민정)
@@ -263,7 +293,7 @@ export function parseTheme(value: unknown): GlobeTheme {
   const kind = toKind(source.kind);
   // 생일 스노우볼은 선택지(케이크 · 받침대 색)와 기본값이 따로 있습니다
   const theme = kind === "birthday" ? defaultTheme(kind) : { ...DEFAULT_THEME, kind };
-  const own = kind === "birthday" ? themeParts(kind) : [];
+  const own = kind === "christmas" ? [] : themeParts(kind); // 생일 · 새해는 저마다의 선택지(새해: 양 색 · 받침대 색)
   for (const part of THEME_PARTS) {
     const id = source[part.key];
     const options = own.find((p) => p.key === part.key)?.options ?? part.options;
@@ -330,8 +360,10 @@ export const BIRTHDAY_TOPPING_LOOKS: { label: string; color: string; stripe?: st
 ];
 // 생일 토핑 고르기에서 빼는 선택지 (크리스마스의 "빨강과 금색" 자리 = 줄무늬). 예전에 이 색으로 단 토핑은 체리색으로 보입니다
 export const BIRTHDAY_HIDDEN_OPTION = "snow";
-// 그 주제에서 고를 수 있는 색 선택지
-export const ornamentOptionsFor = (kind?: GlobeKind) => (kind === "birthday" ? ORNAMENT_OPTIONS.filter((o) => o.id !== BIRTHDAY_HIDDEN_OPTION) : ORNAMENT_OPTIONS);
+// 그 주제에서 고를 수 있는 색 선택지. 새해 장식(복주머니 · 방패연 · 노리개)도 줄무늬 자리를 뺍니다 (이민정, 2026-11-29).
+// 예전에 이 색으로 단 새해 장식은 그대로 짙은 빨강 + 금색 끈으로 보입니다
+export const ornamentOptionsFor = (kind?: GlobeKind) =>
+  kind === "birthday" || kind === "newyear" ? ORNAMENT_OPTIONS.filter((o) => o.id !== BIRTHDAY_HIDDEN_OPTION) : ORNAMENT_OPTIONS;
 
 // 색 선택지의 이름 (생일은 토핑 색 이름)
 export const ornamentOptionLabel = (option: ThemeOption, kind?: GlobeKind) =>
