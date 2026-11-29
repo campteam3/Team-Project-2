@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import AitBoot from "@/components/AitBoot";
 import BgmAutoStart from "@/components/BgmAutoStart";
+import { IS_AIT } from "@/lib/ait";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
 // 링크를 붙여 넣었을 때 보이는 미리보기 정보. 이미지는 app/opengraph-image.jpg 를 자동으로 씁니다.
@@ -22,6 +24,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#020d28", // 배경 그림의 위쪽 가장자리 색 (globals.css 의 --color-night-sky-top 과 같은 값)
   viewportFit: "cover",
+  // 앱인토스 번들: 두 손가락 확대 · 축소를 막습니다 (비게임 출시 기준). 웹은 그대로 확대할 수 있습니다.
+  ...(IS_AIT ? { maximumScale: 1, userScalable: false } : {}),
 };
 
 // 글꼴: Pretendard (DESIGN.md 3장). 한글 글자를 필요한 만큼만 나눠 받는 CDN 판을 씁니다.
@@ -43,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-1 bg-night-sky sm:hidden" />
         {/* 배경 음악: 처음 화면을 누르면 캐롤이 나옵니다. 끄는 버튼은 화면 오른쪽 위에 있습니다 */}
         <BgmAutoStart />
+        {IS_AIT ? <AitBoot /> : null}
       </body>
     </html>
   );

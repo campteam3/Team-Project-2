@@ -5,6 +5,7 @@ import GlobeView from "@/components/GlobeView";
 import ModelPreload from "@/components/ModelPreload";
 import GlobeStatus from "@/components/stage/GlobeStatus";
 import { getGlobe } from "@/lib/api";
+import { AIT_PAGE, IS_AIT } from "@/lib/ait";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import { itemWord, KIND_EDGE, toKind, type GlobeKind } from "@/lib/theme";
 
@@ -27,8 +28,13 @@ const kindOf = cache(async (nickname: string): Promise<GlobeKind> => {
   return result.ok && result.data ? toKind(result.data.theme?.kind) : "christmas";
 });
 
+// 앱인토스 번들에는 서버가 없어서 이 페이지를 /globe/view 한 장만 미리 만들어 둡니다 (닉네임은 ?id= 로 받음, lib/ait.ts).
+// 웹 빌드에서는 값이 없어서(undefined) 예전처럼 주소마다 서버가 그립니다.
+export const generateStaticParams = IS_AIT ? async () => [{ id: AIT_PAGE }] : undefined;
+
 // 링크 미리보기: "○○ 님의 스노우볼". 설명 글자의 낱말은 주제를 따릅니다: 크리스마스는 "오너먼트", 생일 · 새해는 "장식" (이민정)
 export async function generateMetadata({ params }: PageProps<"/globe/[id]">): Promise<Metadata> {
+  if (IS_AIT) return { title: "스노우볼" }; // 번들에서는 닉네임을 화면에서 읽으므로 여기서는 모릅니다
   const { id } = await params;
   const nickname = nicknameOf(id);
 
@@ -96,6 +102,17 @@ const BACKDROP_PICTURE: Record<GlobeKind, string> = { christmas: "village", newy
 
 // 스노우볼 보기: /globe/스노우볼주소
 export default function GlobePage({ params }: PageProps<"/globe/[id]">) {
+  // 앱인토스 번들: 서버에서 DB 를 읽지 않고, 화면이 닉네임(?id=)을 읽어 그립니다
+  if (IS_AIT) {
+    return (
+      <>
+        <ModelPreload />
+        <Suspense fallback={<GlobeStatus kind="loading" />}>
+          <GlobeView />
+        </Suspense>
+      </>
+    );
+  }
   return (
     <>
       <Suspense>

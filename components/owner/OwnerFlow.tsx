@@ -14,6 +14,7 @@ import Stage from "@/components/stage/Stage";
 import { useNotice } from "@/components/stage/useNotice";
 import { Icon } from "@/components/ui/Icons";
 import { NICKNAME_RULE, addGiftToGlobe, createGlobe, getGlobe, type Ornament } from "@/lib/api";
+import { globeShareUrl } from "@/lib/ait";
 import { giftParam } from "@/lib/gift-link";
 import { globePath, loadOwnerToken, saveOwnerToken } from "@/lib/owner-token";
 import { defaultTheme, itemWord, themeParts, toKind, type GlobeTheme, type ThemePart } from "@/lib/theme";
@@ -156,7 +157,7 @@ export default function OwnerFlow() {
     );
   }
 
-  const url = `${window.location.origin}${globePath(created)}`;
+  const url = globeShareUrl(created);
   return (
     <Stage
       theme={theme}
