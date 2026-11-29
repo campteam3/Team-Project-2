@@ -594,14 +594,17 @@ function feltLook(material: THREE.MeshStandardMaterial, layer: number, size: num
 }
 
 // 양털 재질. layer: 0 = 바탕, 1 = 가장 바깥 겹. size: 그 메시의 크기 배율(압축하면서 메시 좌표가 바뀌므로 맞춰 줍니다)
-function woolLook(material: THREE.MeshStandardMaterial, layer: number, size: number) {
-  material.color.set("#f9ecd2");
+// color: 꾸미기에서 고른 양 털 색 (새해 꾸미기의 "양", 이민정). 없으면 원래 크림색. 그림자 쪽 빛 · 가장자리 빛도 그 색을 따릅니다
+function woolLook(material: THREE.MeshStandardMaterial, layer: number, size: number, color?: string) {
+  material.color.set(color ?? "#f9ecd2");
   makeMatte(material, 1, 0.1);
-  material.emissive.set("#5a452c");
+  if (color) material.emissive.set(color).multiplyScalar(0.3);
+  else material.emissive.set("#5a452c");
   material.emissiveIntensity = 0.22;
+  const rim = color ? `#${new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.6).getHexString()}` : "#fff3dc";
   applyShaderExtras(material, {
     grain: { scale: 90 * size, strength: 0.35 },
-    rim: { color: "#fff3dc", strength: 0.34 },
+    rim: { color: rim, strength: 0.34 },
     fur: { layer, length: SHEEP_FUR / size, scale: SHEEP_FUR_DENSITY * size },
   });
 }
@@ -1501,6 +1504,14 @@ export function GlobeInnerLights({ kind = "christmas" }: { kind?: GlobeKind }) {
 }
 
 // 꾸미기 색을 입힙니다. 가장자리에 스며드는 빛도 그 색에 맞춥니다.
+// 새해 받침대(한옥 기단)의 돌 · 벽돌 그림에 고른 색을 입힙니다 (이민정). 그림은 회색이라, 그림의 평균 밝기로 나눈 색을 곱하면
+// 돌의 평균 색이 고른 색과 비슷해지고, 돌 결 · 줄눈의 밝고 어두운 차이는 그대로 남습니다.
+const STONE_TEXTURE_LEVEL = 0.37; // 화강석 그림의 평균 밝기 (선형)
+const STONE_MATERIALS = ["W_Base_Stone", "W_Base_Brick"];
+function tintStone(material: THREE.MeshStandardMaterial, color: string) {
+  material.color.set(color).multiplyScalar(1 / STONE_TEXTURE_LEVEL);
+}
+
 function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrength: number) {
   material.color.set(color);
   material.emissive.set(color).multiplyScalar(0.35);
@@ -1647,7 +1658,9 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       }
       if (name === SHEEP_WOOL || name === SHEEP_LEG) {
         // 양털 · 펠트: 바탕 겹 위에 바깥으로 부풀린 털 겹을 여러 장 더 그립니다
-        const look = name === SHEEP_WOOL ? woolLook : feltLook;
+        // 새해 스노우볼의 양 털 색은 트리 색 자리(treeColor)로 받습니다. 다리(펠트)는 얼굴처럼 크림색 그대로
+        const woolColor = kind === "newyear" ? treeColor : undefined;
+        const look = name === SHEEP_WOOL ? (material: THREE.MeshStandardMaterial, layer: number, size: number) => woolLook(material, layer, size, woolColor) : feltLook;
         const layers = name === SHEEP_WOOL ? SHEEP_FUR_LAYERS : SHEEP_FELT.layers;
         mesh.updateWorldMatrix(true, false);
         const size = mesh.getWorldScale(new THREE.Vector3()).x;
@@ -1671,6 +1684,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
         if (name === TREE_MATERIAL && treeColor) recolor(next, treeColor, 0.2);
         if (name === TRUNK_MATERIAL && trunkColor) recolor(next, trunkColor, 0.1);
         if (name === BASE_MATERIAL && baseColor) recolor(next, baseColor, 0.18);
+        if (STONE_MATERIALS.includes(name) && baseColor) tintStone(next, baseColor);
         // 생일 스노우볼: 케이크 색(treeColor) · 아이싱 색(trunkColor) · 받침대 색 · 풍선 색
         if (name === CAKE_MATERIAL && treeColor) recolorPlain(next, treeColor);
         if (name === ICING_MATERIAL && trunkColor) recolorPlain(next, trunkColor);

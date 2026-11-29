@@ -69,6 +69,38 @@ const BIRTHDAY_EXAMPLE = [
   ...[34, 35, 36, 37, 38, 39, 40].map((slot, i) => ({ shape: i % 2 ? "candy" : "jelly", color: TOPPING_COLORS[(i * 2 + 4) % 5], slot })),
 ].map(({ shape, color, slot }, i) => ({ id: `birthday-example-${i}`, shape, color, position: { slot } }));
 
+// 새해 양의 예시 장식 (이민정): 양 몸의 자리(lib/newyear-slots.json) 39곳 중 서로 떨어진 24곳에 복주머니 · 방패연 · 노리개를 8개씩.
+// 가까운 이웃(0.2 안)끼리는 모양도 색도 겹치지 않게 골랐습니다 (예전에는 크리스마스 예시를 그대로 써서 노리개가 많았음).
+// 자리를 다시 잡으면(scripts/blender/newyear_slots.py) 이 번호도 다시 골라야 합니다.
+const NEWYEAR_EXAMPLE = (
+  [
+    ["norigae", PINK, 1],
+    ["kite", GREEN, 2],
+    ["pouch", RED, 3],
+    ["pouch", RED, 4],
+    ["norigae", BLUE, 5],
+    ["norigae", RED, 7],
+    ["kite", RED, 8],
+    ["kite", GOLD, 9],
+    ["pouch", RED, 10],
+    ["pouch", GREEN, 11],
+    ["pouch", PINK, 12],
+    ["kite", BLUE, 14],
+    ["norigae", GOLD, 17],
+    ["norigae", BLUE, 19],
+    ["kite", RED, 20],
+    ["pouch", BLUE, 23],
+    ["norigae", GOLD, 24],
+    ["kite", GOLD, 25],
+    ["pouch", RED_GOLD, 27],
+    ["kite", BLUE, 28],
+    ["norigae", GOLD, 31],
+    ["pouch", PINK, 34],
+    ["kite", GREEN, 36],
+    ["norigae", GREEN, 37],
+  ] as const
+).map(([shape, color, slot], i) => ({ id: `newyear-example-${i}`, shape, color, position: { slot } }));
+
 // 말풍선에 돌아가며 보여 줄 예시 메시지. 스노우볼 주제마다 그 주제에 맞는 글을 보여 줍니다 (이민정)
 // 크리스마스는 sample-data 의 가짜 메시지 그대로이고, 생일 · 새해는 같은 가짜 이름으로 여기에 적었습니다. 실제 사람의 글이 아닙니다.
 const MESSAGES: Record<GlobeKind, { sender: string; message: string }[]> = {
@@ -140,7 +172,7 @@ export default function OpeningView() {
       topLeft={<GlobeKindPicker kind={kind} onPick={setKind} />}
       // 첫 화면에서는 주제를 바꿔 볼 수 있어서, 지금 스노우볼이 뜬 뒤 다른 주제의 모델을 미리 받아 둡니다 (이민정)
       preloadKinds={["christmas", "birthday", "newyear"]}
-      ornaments={kind === "birthday" ? BIRTHDAY_EXAMPLE : EXAMPLE}
+      ornaments={kind === "birthday" ? BIRTHDAY_EXAMPLE : kind === "newyear" ? NEWYEAR_EXAMPLE : EXAMPLE}
       display
       // 문구: Impeccable clarify 로 다듬음. 제목은 "무엇인지", 설명은 제목에 없는 "어떻게"만 (각각 한 줄)
       title="친구 마음이 쌓이는 스노우볼"
