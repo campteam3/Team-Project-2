@@ -56,6 +56,7 @@ export default function OwnerFlow() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(""); // 만든 스노우볼의 ID
   const [createdName, setCreatedName] = useState(""); // 명판 이름 ("○○의 스노우볼")
+  const [createdSlot, setCreatedSlot] = useState(1); // 같은 테마의 몇 번째 스노우볼인지
   const [notice, say] = useNotice();
 
   const submit = async () => {
@@ -82,17 +83,18 @@ export default function OwnerFlow() {
       setBusy(false);
       return setError(result.message);
     }
-    saveOwnerToken(result.data.nickname, result.data.owner_token, kind);
+    saveOwnerToken(result.data.nickname, result.data.owner_token, kind, result.data.slot);
+    setCreatedSlot(result.data.slot ?? 1);
     setPassword("");
     // 받은 오너먼트를 먼저 달고 완성 화면으로 갑니다. 스노우볼은 이미 만들어졌으므로 달지 못해도 완성 화면으로 가고, 다시 달기 버튼을 남깁니다
-    if (gift) await attachGift(result.data.nickname, result.data.owner_token);
+    if (gift) await attachGift(result.data.nickname, result.data.owner_token, result.data.slot);
     setBusy(false);
     setCreated(result.data.nickname);
     setCreatedName(title);
     setStep("share");
   };
 
-  const attachGift = async (name: string, token: string) => {
+  const attachGift = async (name: string, token: string, slot = createdSlot) => {
     if (!gift) return;
     const added = await addGiftToGlobe(gift, name, token);
     if (!added.ok) {
@@ -100,13 +102,13 @@ export default function OwnerFlow() {
       return say(added.message);
     }
     setGiftFailed(false);
-    const globe = await getGlobe(name, kind);
+    const globe = await getGlobe(name, kind, slot);
     if (globe.ok && globe.data) setGiftOrnaments(globe.data.ornaments);
     say(added.data.already ? "이미 달려 있어요" : `받은 ${item.obj} 달았어요`);
   };
 
   const retryGift = async () => {
-    const token = loadOwnerToken(created, kind);
+    const token = loadOwnerToken(created, kind, createdSlot);
     if (!token || busy) return;
     setBusy(true);
     await attachGift(created, token);
@@ -167,7 +169,7 @@ export default function OwnerFlow() {
     );
   }
 
-  const url = globeShareUrl(created, kind);
+  const url = globeShareUrl(created, kind, createdSlot);
   return (
     <Stage
       theme={theme}
@@ -191,7 +193,7 @@ export default function OwnerFlow() {
             </button>
           )}
         <Link
-          href={globePath(created, kind)}
+          href={globePath(created, kind, createdSlot)}
           className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-medium text-ink-sub hover:text-ink"
         >
           내 스노우볼 보기

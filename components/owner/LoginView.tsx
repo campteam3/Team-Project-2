@@ -5,7 +5,7 @@
 //  1) ID + 비밀번호로 들어갑니다. 같은 ID 로 테마(크리스마스 · 생일 · 새해)마다 스노우볼이 따로 있습니다 (차명근, 2026-11-29)
 //     - ID 를 아는 경우(/login?nickname=…, 친구 화면의 "이 스노우볼의 주인이에요"에서 옴): 그 스노우볼을 보여 주고 ID 를 채워 둡니다.
 //  2) 들어가면 "내 스노우볼" 목록을 2칸으로 보여 줍니다. 테마별 대표 그림 · 명판 이름 · 달린 수.
-//     아직 없는 테마는 "＋ 만들기" 칸으로, 같은 ID 로 바로 만들 수 있습니다(/new?kind=…&id=…).
+//     같은 테마도 여러 개(친구용 · 직장 동료용 등) 가질 수 있고, 맨 뒤의 "＋ 테마" 칸으로 같은 ID 로 하나 더 만듭니다(/new?kind=…&id=…).
 //  - 받은 기념 메시지에서 왔으면(/login?gift=<번호>) 목록에서 고른 스노우볼에 그 오너먼트를 답니다 (FEEDBACK F1).
 // DB 호출: openAccount(ID + 비밀번호 → 그 ID 의 스노우볼과 주인 토큰들), saveOwnerToken(ID · 테마별).
 
@@ -49,7 +49,7 @@ export default function LoginView() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [account, setAccount] = useState<Account | null>(null); // 들어간 뒤: 내 스노우볼 목록
-  const [picking, setPicking] = useState(""); // 기념 메시지를 다는 중인 테마
+  const [picking, setPicking] = useState(""); // 기념 메시지를 다는 중인 스노우볼 (테마-번호)
 
   // ID 를 알면 그 스노우볼을 불러와 실제 모습으로 보여 줍니다 (메시지 내용은 오지 않음)
   useEffect(() => {
@@ -92,7 +92,7 @@ export default function LoginView() {
       return setError(openFailureMessage(result.data));
     }
     const globes = result.data.globes ?? [];
-    for (const item of globes) saveOwnerToken(result.data.nickname, item.owner_token, item.kind);
+    for (const item of globes) saveOwnerToken(result.data.nickname, item.owner_token, item.kind, item.slot);
     setPassword("");
     setAccount({ id: result.data.nickname, globes });
   };
@@ -100,12 +100,12 @@ export default function LoginView() {
   // 목록에서 스노우볼을 고름. 기념 메시지를 들고 왔으면 거기에 달고 갑니다
   const open = async (item: AccountGlobe) => {
     if (!account || picking) return;
-    if (!gift) return router.push(globePath(account.id, item.kind));
-    setPicking(item.kind);
+    if (!gift) return router.push(globePath(account.id, item.kind, item.slot));
+    setPicking(`${item.kind}-${item.slot}`);
     const added = await addGiftToGlobe(gift, account.id, item.owner_token);
     setPicking("");
     if (!added.ok) return setError(added.message);
-    router.push(withGift(globePath(account.id, item.kind), added.data.already ? "already" : "added"));
+    router.push(withGift(globePath(account.id, item.kind, item.slot), added.data.already ? "already" : "added"));
   };
 
   if (account) {
@@ -115,7 +115,7 @@ export default function LoginView() {
         theme={theme}
         scene={<StageFallback poster={false} kind={theme.kind} />}
         title="내 스노우볼"
-        subtitle={gift ? "받은 메시지를 달 스노우볼을 골라 주세요" : `ID ${account.id} · 테마마다 하나씩 만들 수 있어요`}
+        subtitle={gift ? "받은 메시지를 달 스노우볼을 골라 주세요" : `ID ${account.id} · 같은 테마도 여러 개 만들 수 있어요`}
         onBack={() => setAccount(null)}
         below={
           <button type="button" onClick={() => setAccount(null)} className={linkClass}>
@@ -125,28 +125,11 @@ export default function LoginView() {
       >
         <div className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3">
           <ul className="grid max-h-[min(62dvh,560px)] w-full grid-cols-2 gap-3 overflow-y-auto p-1">
-            {AVAILABLE_KINDS.map((kind) => {
-              const item = account.globes.find((g) => g.kind === kind);
-              if (!item) {
-                const href = `/new?kind=${kind}&id=${encodeURIComponent(account.id)}`;
-                return (
-                  <li key={kind}>
-                    <Link
-                      href={gift ? withGift(href, gift) : href}
-                      className="glass flex h-full min-h-[180px] flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-glass-border p-3 text-center text-ink-sub transition duration-200 ease-soft hover:bg-glass-strong hover:text-ink"
-                    >
-                      <span className="text-3xl leading-none" aria-hidden="true">
-                        ＋
-                      </span>
-                      <span className="text-sm font-bold text-ink">{KIND_LABEL[kind]} 스노우볼</span>
-                      <span className="text-xs">같은 ID로 만들기</span>
-                    </Link>
-                  </li>
-                );
-              }
+            {account.globes.map((item) => {
+              const id = `${item.kind}-${item.slot}`;
               const name = globeName({ title: item.title, nickname: account.id });
               return (
-                <li key={kind}>
+                <li key={id}>
                   <button
                     type="button"
                     onClick={() => open(item)}
@@ -154,12 +137,31 @@ export default function LoginView() {
                     className="glass flex h-full min-h-[180px] w-full flex-col items-center gap-1.5 rounded-3xl p-3 text-center transition duration-200 ease-soft hover:bg-glass-strong active:scale-[0.98] disabled:opacity-60"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 그림이라 일반 img 로 둡니다 */}
-                    <img src={THUMB[kind]} alt="" width={240} height={240} className="aspect-square w-full max-w-[150px] object-contain" />
+                    <img src={THUMB[item.kind]} alt="" width={240} height={240} className="aspect-square w-full max-w-[150px] object-contain" />
                     <span className="w-full truncate text-sm font-bold text-ink">{name}</span>
                     <span className="text-xs text-ink-sub">
-                      {KIND_LABEL[kind]} · {item.ornament_count}개 달림{picking === kind ? " · 다는 중" : ""}
+                      {KIND_LABEL[item.kind]} · {item.ornament_count}개 달림{picking === id ? " · 다는 중" : ""}
                     </span>
                   </button>
+                </li>
+              );
+            })}
+            {/* 같은 ID 로 하나 더 만들기: 테마마다 한 칸 (같은 테마도 여러 개 만들 수 있음) */}
+            {AVAILABLE_KINDS.map((kind) => {
+              const href = `/new?kind=${kind}&id=${encodeURIComponent(account.id)}`;
+              const has = account.globes.some((g) => g.kind === kind);
+              return (
+                <li key={`new-${kind}`}>
+                  <Link
+                    href={gift ? withGift(href, gift) : href}
+                    className="glass flex h-full min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-glass-border p-3 text-center text-ink-sub transition duration-200 ease-soft hover:bg-glass-strong hover:text-ink"
+                  >
+                    <span className="text-2xl leading-none" aria-hidden="true">
+                      ＋
+                    </span>
+                    <span className="text-sm font-bold text-ink">{KIND_LABEL[kind]} 스노우볼</span>
+                    <span className="text-xs">{has ? "하나 더 만들기" : "같은 ID로 만들기"}</span>
+                  </Link>
                 </li>
               );
             })}
@@ -191,7 +193,8 @@ export default function LoginView() {
         </Link>
       }
     >
-      <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3">
+      {/* 입력칸 뒤에 반투명 카드: 생일처럼 밝은 배경에서도 글자가 읽히게. 테마의 바탕색(night-900)을 써서 밤 테마는 짙은 회색, 생일은 밝은 회색이 됩니다 (차명근) */}
+      <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[320px] animate-rise flex-col items-center gap-3 rounded-3xl bg-night-900/65 px-4 py-4 backdrop-blur-md sm:max-w-[340px]">
         <label className={`${COLUMN} flex flex-col gap-2`}>
           <span className="sr-only">ID</span>
           <input

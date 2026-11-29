@@ -24,17 +24,22 @@ function nicknameOf(id: string) {
 // 링크 미리보기 글자와 모델 미리 받기가 함께 쓰므로, 요청 하나에서는 DB 를 한 번만 읽게 묶어 둡니다 (cache). 샘플(demo)은 크리스마스입니다.
 // wanted: 주소의 테마(?kind=). 같은 ID 로 테마마다 스노우볼이 따로 있습니다 (차명근)
 // 링크 미리보기에는 명판 이름(title)을 씁니다. ID 와 같으면(예전 스노우볼) "○○ 님의 스노우볼"
-const globeInfo = cache(async (nickname: string, wanted: string | null): Promise<{ kind: GlobeKind; title: string | null }> => {
-  if (nickname.toLowerCase() === "demo") return { kind: "christmas", title: null };
-  const result = await getGlobe(nickname, wanted ? toKind(wanted) : null);
-  if (!result.ok || !result.data) return { kind: "christmas", title: null };
+const globeInfo = cache(async (nickname: string, wanted: string | null, slot: number | null = null): Promise<{ kind: GlobeKind; slot: number; title: string | null }> => {
+  if (nickname.toLowerCase() === "demo") return { kind: "christmas", slot: 1, title: null };
+  const result = await getGlobe(nickname, wanted ? toKind(wanted) : null, slot);
+  if (!result.ok || !result.data) return { kind: "christmas", slot: 1, title: null };
   const { title } = result.data;
-  return { kind: result.data.kind ?? toKind(result.data.theme?.kind), title: title.trim().toLowerCase() === nickname.toLowerCase() ? null : title };
+  return { kind: result.data.kind ?? toKind(result.data.theme?.kind), slot: result.data.slot ?? 1, title: title.trim().toLowerCase() === nickname.toLowerCase() ? null : title };
 });
-const kindOf = async (nickname: string, wanted: string | null) => (await globeInfo(nickname, wanted)).kind;
+const kindOf = async (nickname: string, wanted: string | null, slot: number | null = null) => (await globeInfo(nickname, wanted, slot)).kind;
 const wantedKind = async (searchParams: PageProps<"/globe/[id]">["searchParams"]) => {
   const value = (await searchParams).kind;
   return typeof value === "string" ? value : null;
+};
+// 같은 테마의 몇 번째 스노우볼인지 (?n=2)
+const wantedSlot = async (searchParams: PageProps<"/globe/[id]">["searchParams"]) => {
+  const value = Number((await searchParams).n);
+  return value > 1 ? Math.floor(value) : null;
 };
 
 // 앱인토스 번들에는 서버가 없어서 이 페이지를 /globe/view 한 장만 미리 만들어 둡니다 (닉네임은 ?id= 로 받음, lib/ait.ts).
@@ -48,7 +53,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/glo
   const nickname = nicknameOf(id);
 
   const isDemo = nickname.toLowerCase() === "demo";
-  const info = isDemo ? null : await globeInfo(nickname, await wantedKind(searchParams));
+  const info = isDemo ? null : await globeInfo(nickname, await wantedKind(searchParams), await wantedSlot(searchParams));
   const title = isDemo ? "샘플 스노우볼" : (info?.title ?? `${nickname} 님의 스노우볼`);
   const description = isDemo
     ? "친구들의 메시지가 오너먼트로 달리는 스노우볼을 미리 구경해 보세요."
@@ -63,7 +68,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/glo
       locale: "ko_KR",
       title,
       description,
-      url: `/globe/${encodeURIComponent(nickname.toLowerCase())}${info && info.kind !== "christmas" ? `?kind=${info.kind}` : ""}`,
+      url: `/globe/${encodeURIComponent(nickname.toLowerCase())}${info && (info.kind !== "christmas" || info.slot > 1) ? `?${[info.kind !== "christmas" ? `kind=${info.kind}` : "", info.slot > 1 ? `n=${info.slot}` : ""].filter(Boolean).join("&")}` : ""}`,
       images: [OG_IMAGE],
     },
     twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
@@ -93,7 +98,7 @@ async function GlobeModelPreload({ params, searchParams }: Pick<PageProps<"/glob
   const { id } = await params;
   const nickname = nicknameOf(id);
   if (nickname.toLowerCase() === "demo") return <ModelPreload />;
-  const kind = await kindOf(nickname, await wantedKind(searchParams));
+  const kind = await kindOf(nickname, await wantedKind(searchParams), await wantedSlot(searchParams));
   // 로딩 화면의 배경 그림도 이 주제에 맞춥니다. 화면 코드는 데이터를 받기 전이라 주제를 모르므로, 서버가 먼저 알려 줍니다
   // (app/globals.css 의 .stage-backdrop 이 이 값을 읽습니다. 이민정)
   const picture = BACKDROP_PICTURE[kind];

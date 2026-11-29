@@ -55,25 +55,26 @@ function kindSample(globe: Globe, kind: GlobeKind): Globe {
 }
 
 // urlKind: 주소의 테마(?kind=). 없으면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 (예전 링크). 차명근
-async function loadView(nickname: string, previewFriend = false, previewFull = false, previewKind: GlobeKind = "christmas", urlKind: GlobeKind | null = null): Promise<View> {
+async function loadView(nickname: string, previewFriend = false, previewFull = false, previewKind: GlobeKind = "christmas", urlKind: GlobeKind | null = null, urlSlot: number | null = null): Promise<View> {
   if (nickname === DEMO) {
     const sample = previewKind === "christmas" ? SAMPLE_GLOBE : kindSample(SAMPLE_GLOBE, previewKind);
     const globe = previewFull ? fillSample(sample) : sample;
     return { status: "ready", globe, isOwner: !previewFriend, token: null };
   }
 
-  const globe = await getGlobe(nickname, urlKind);
+  const globe = await getGlobe(nickname, urlKind, urlSlot);
   if (!globe.ok) return { status: "error", message: globe.message };
   if (!globe.data) return { status: "missing" };
 
   const kind = globe.data.kind ?? toKind(globe.data.theme?.kind);
-  const token = loadOwnerToken(nickname, kind);
+  const slot = globe.data.slot ?? 1;
+  const token = loadOwnerToken(nickname, kind, slot);
   if (token) {
-    const messages = await getMessages(nickname, token, kind);
+    const messages = await getMessages(nickname, token, kind, slot);
     if (messages.ok) {
       return { status: "ready", globe: { ...globe.data, ornaments: messages.data }, isOwner: true, token };
     }
-    if (messages.code === "invalid_owner_token") clearOwnerToken(nickname, kind);
+    if (messages.code === "invalid_owner_token") clearOwnerToken(nickname, kind, slot);
   }
   return { status: "ready", globe: globe.data, isOwner: false, token: null };
 }
@@ -88,6 +89,8 @@ export default function GlobeView() {
   const previewKind: GlobeKind = isDemo ? toKind(searchParams.get("kind")) : "christmas"; // 미리 보기: /globe/demo?kind=newyear · ?kind=birthday
   // 같은 ID 의 테마별 스노우볼: /globe/아이디?kind=birthday (차명근)
   const urlKind: GlobeKind | null = !isDemo && searchParams.get("kind") ? toKind(searchParams.get("kind")) : null;
+  // 같은 테마의 몇 번째 스노우볼인지 (?n=2). 없으면 첫 번째
+  const urlSlot: number | null = !isDemo && Number(searchParams.get("n")) > 1 ? Math.floor(Number(searchParams.get("n"))) : null;
 
   const [view, setView] = useState<View>({ status: "loading" });
   const [shakeSignal, setShakeSignal] = useState(0);
@@ -95,15 +98,15 @@ export default function GlobeView() {
 
   useEffect(() => {
     let cancelled = false;
-    loadView(nickname, previewFriend, previewFull, previewKind, urlKind).then((next) => {
+    loadView(nickname, previewFriend, previewFull, previewKind, urlKind, urlSlot).then((next) => {
       if (!cancelled) setView(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [nickname, previewFriend, previewFull, previewKind, urlKind]);
+  }, [nickname, previewFriend, previewFull, previewKind, urlKind, urlSlot]);
 
-  const refresh = async () => setView(await loadView(nickname, previewFriend, previewFull, previewKind, urlKind));
+  const refresh = async () => setView(await loadView(nickname, previewFriend, previewFull, previewKind, urlKind, urlSlot));
 
   // 휴대폰을 흔들면 눈이 내립니다.
   useEffect(() => {

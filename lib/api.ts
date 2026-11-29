@@ -18,6 +18,7 @@ export type Ornament = {
 export type Globe = {
   nickname: string; // ID (주소 · 로그인). 같은 ID 로 테마마다 하나씩 있습니다
   kind?: GlobeKind; // 테마 (크리스마스 · 생일 · 새해)
+  slot?: number; // 같은 ID · 같은 테마 안의 번호 (1, 2, …). 친구용 · 직장 동료용처럼 여러 개를 만들 수 있습니다
   title: string; // 명판에 보이는 이름 (겹쳐도 됨)
   theme: Record<string, unknown>;
   created_at: string;
@@ -49,7 +50,7 @@ export const NICKNAME_RULE = "한글, 영문, 숫자, _ , - 로 2~20자";
 const MESSAGES: Record<string, string> = {
   invalid_nickname: `ID는 ${NICKNAME_RULE}로 정해 주세요.`,
   nickname_taken: "이미 쓰는 ID예요. 내 ID라면 처음 만들 때의 비밀번호를 적어 주세요.",
-  globe_exists: "이 ID로 이미 같은 테마의 스노우볼이 있어요. '이미 스노우볼이 있어요'로 들어가 주세요.",
+  too_many_globes: "한 ID로는 스노우볼을 20개까지 만들 수 있어요.",
   locked: "비밀번호를 여러 번 틀려서 잠겼어요. 10분 뒤에 다시 시도해 주세요.",
   invalid_title: "스노우볼 이름은 30자 안으로 정해 주세요.",
   invalid_password_format: "비밀번호는 4자 이상으로 정해 주세요.",
@@ -92,14 +93,14 @@ export const isNicknameAvailable = (nickname: string) =>
   call<boolean>("is_nickname_available", { p_nickname: nickname });
 
 // theme: 꾸미기 값 (예: { tree: "green", prop: "star", base: "red", snow: "white" }). 값 목록은 lib/theme.ts
-// 같은 ID 로 다른 테마를 더할 때는 처음 만든 비밀번호가 맞아야 합니다. 실패하면 nickname_taken(비밀번호가 다름) · globe_exists(그 테마가 이미 있음) · locked
+// 같은 ID 로 스노우볼을 더할 때(다른 테마든 같은 테마든)는 처음 만든 비밀번호가 맞아야 합니다. 실패하면 nickname_taken(비밀번호가 다름) · too_many_globes · locked
 export async function createGlobe(
   nickname: string,
   password: string,
   title?: string,
   theme?: Record<string, unknown>,
-): Promise<Result<{ nickname: string; kind: GlobeKind; owner_token: string }>> {
-  const result = await call<{ ok: boolean; reason?: string; nickname: string; kind: GlobeKind; owner_token: string }>("create_globe", {
+): Promise<Result<{ nickname: string; kind: GlobeKind; slot: number; owner_token: string }>> {
+  const result = await call<{ ok: boolean; reason?: string; nickname: string; kind: GlobeKind; slot: number; owner_token: string }>("create_globe", {
     p_nickname: nickname,
     p_password: password,
     p_title: title?.trim() || null,
@@ -113,11 +114,11 @@ export const openGlobe = (nickname: string, password: string) =>
   call<OpenResult>("open_globe", { p_nickname: nickname, p_password: password });
 
 // kind 를 안 주면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 (예전 링크용)
-export const getGlobe = (nickname: string, kind?: GlobeKind | null) =>
-  call<Globe | null>("get_globe", { p_nickname: nickname, p_kind: kind ?? null });
+export const getGlobe = (nickname: string, kind?: GlobeKind | null, slot?: number | null) =>
+  call<Globe | null>("get_globe", { p_nickname: nickname, p_kind: kind ?? null, p_slot: slot ?? null });
 
 // ID + 비밀번호로 그 ID 의 스노우볼 목록과 각 주인 토큰을 받습니다 (내 스노우볼 목록)
-export type AccountGlobe = { kind: GlobeKind; title: string; theme: Record<string, unknown>; ornament_count: number; owner_token: string };
+export type AccountGlobe = { kind: GlobeKind; slot: number; title: string; theme: Record<string, unknown>; ornament_count: number; owner_token: string };
 export type AccountResult = { ok: true; nickname: string; globes: AccountGlobe[] } | Exclude<OpenResult, { ok: true }>;
 export const openAccount = (nickname: string, password: string) =>
   call<AccountResult>("open_account", { p_nickname: nickname, p_password: password });
@@ -130,6 +131,7 @@ export const addOrnament = (
   color: string,
   shape?: string,
   kind?: GlobeKind | null,
+  slot?: number | null,
 ) =>
   call<Ornament>("add_ornament", {
     p_nickname: nickname,
@@ -138,11 +140,12 @@ export const addOrnament = (
     p_color: color,
     p_shape: shape ?? "ball",
     p_kind: kind ?? null,
+    p_slot: slot ?? null,
   });
 
 // kind 를 주면 그 테마의 토큰일 때만 읽습니다 (같은 ID 의 다른 테마 토큰은 invalid_owner_token)
-export const getMessages = (nickname: string, ownerToken: string, kind?: GlobeKind | null) =>
-  call<Ornament[]>("get_messages", { p_nickname: nickname, p_owner_token: ownerToken, p_kind: kind ?? null });
+export const getMessages = (nickname: string, ownerToken: string, kind?: GlobeKind | null, slot?: number | null) =>
+  call<Ornament[]>("get_messages", { p_nickname: nickname, p_owner_token: ownerToken, p_kind: kind ?? null, p_slot: slot ?? null });
 
 export const deleteOrnament = (nickname: string, ownerToken: string, ornamentId: string) =>
   call<boolean>("delete_ornament", {

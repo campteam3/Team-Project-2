@@ -101,7 +101,8 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
   const shown = loginId.trim().toLowerCase() || "ID";
 
   return (
-    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3">
+    // 입력칸 뒤에 반투명 카드: 생일처럼 밝은 배경에서도 글자가 읽히게. 테마의 바탕색(night-900)을 써서 밤 테마는 짙은 회색, 생일은 밝은 회색이 됩니다 (차명근)
+    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3 rounded-3xl bg-night-900/65 px-4 py-4 backdrop-blur-md">
       {/* ID: 주소 · 로그인에 쓰는 나만의 값. 같은 ID 로 테마(크리스마스 · 생일 · 새해)마다 하나씩 만들 수 있습니다 (차명근) */}
       <label className={`${COLUMN} flex flex-col gap-2`}>
         <span className="text-sm font-medium text-ink kb:sr-only sm:sr-only">
@@ -138,7 +139,9 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
       <p className="text-balance text-center text-[13px] leading-[1.6] text-ink-sub kb:hidden">
         ID가 그대로 링크가 돼요 · …/globe/{shown}
         <br />
-        같은 ID와 비밀번호로 다른 테마도 만들 수 있어요. 비밀번호는 잊으면 찾을 수 없어요
+        같은 ID와 비밀번호로 스노우볼을 더 만들 수 있어요.
+        <br />
+        비밀번호는 잊으면 찾을 수 없어요
       </p>
 
       <p role="alert" className="min-h-5 text-center text-sm text-danger kb:min-h-0">
