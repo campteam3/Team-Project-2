@@ -51,6 +51,8 @@ function createGlassMaterial(back: boolean) {
       // 밝은 낮 배경(생일 스노우볼)에서는 비친 배경이 유리를 뿌옇게 덮으므로 줄입니다: 비치는 정도(uMirror)와 밝은 곳을 더 밝히는 정도(uBoost). 기본 1
       uMirror: { value: 1 },
       uBoost: { value: 1 },
+      // 창빛 반사 · 유리의 푸른 기운의 세기. 기본 1 (생일 스노우볼은 유리를 더 맑게 하려고 줄임)
+      uShine: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform vec3 uCenter;
@@ -79,6 +81,7 @@ function createGlassMaterial(back: boolean) {
       uniform float uBackdropImageAspect;
       uniform float uMirror;
       uniform float uBoost;
+      uniform float uShine;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vClip;
@@ -143,10 +146,10 @@ function createGlassMaterial(back: boolean) {
         float windows = sheen + windowA + windowB;
         vec3 windowTint = vec3(1.0, 0.97, 0.95);
         // 창 위쪽이 더 밝고 아래로 갈수록 옅어지게
-        float reflection = windows * (0.4 + 0.6 * fresnel) * (0.75 + 0.5 * clamp(r.y, 0.0, 1.0));
+        float reflection = windows * (0.4 + 0.6 * fresnel) * (0.75 + 0.5 * clamp(r.y, 0.0, 1.0)) * uShine;
 
         // 4) 유리의 부피: 가장자리로 갈수록 짙어지는 옅은 푸른 기운과, 테두리 안쪽을 따라 도는 밝은 빛
-        float body = (0.012 + 0.075 * pow(rim, 10.0)) * front;
+        float body = (0.012 + 0.075 * pow(rim, 10.0)) * front * uShine;
         vec3 bodyColor = vec3(0.62, 0.74, 1.0);
         // 빛이 유리를 지나 맺히는 밝은 초승달: 오른쪽 아래가 가장 밝고, 왼쪽 위에 옅게 하나 더
         float glowR = band(rim, 0.93, 0.03, 0.03) * smoothstep(0.35, 0.95, dot(side, normalize(vec2(0.78, -0.62))));
@@ -204,9 +207,8 @@ type ShaderExtras = {
   fur?: { layer: number; length: number; scale: number };
   // 반짝임: 표면의 잔 알갱이가 보는 각도에 따라 빛을 튕겨 반짝입니다 (쌓인 눈). 스노우볼을 돌리면 반짝이는 자리가 바뀝니다.
   sparkle?: { scale: number; strength: number };
-  // 멍석: 짚으로 꼰 새끼줄을 둥글게 돌려 엮은 깔개의 무늬. 가운데에서 바깥으로 고리가 이어지고, 고리마다 꼬임 결이 있습니다.
-  // rings: 가운데에서 가장자리까지의 고리 수(메시 자체 좌표 기준), twist: 고리 한 칸 길이에 들어가는 꼬임 수, groove: 골의 색
-  straw?: { rings: number; twist: number; groove: string; depth: number };
+  // 마당 바닥 (이민정): 눈 덮인 마당. earth 는 눈이 아주 얇은 곳에 살짝 비치는 흙 색
+  yard?: { kind: "snow"; earth: string };
   // 바닥 그림자: 새해 스노우볼의 마당에 양과 소품의 그림자를 칠합니다. 그림자를 실제로 계산하지 않고(휴대폰에서 무거움)
   // 물체가 놓인 자리 아래를 부드럽게 어둡게 하는 방식이라 더 그리는 것이 없습니다.
   // matrix: 마당 메시를 모델 파일 기준 좌표로 옮기는 값, wall · soban: 담장 · 떡국 상이 보이는지 (0 또는 1)
@@ -243,21 +245,37 @@ const GROUND_GLSL = /* glsl */ `
   }
 `;
 
-const STRAW_GLSL = /* glsl */ `
-  varying vec3 vStrawPos;
-  uniform float uStrawRings;
-  uniform float uStrawTwist;
-  // 멍석의 높낮이 (0 = 골, 1 = 새끼줄의 등)
-  float strawHeight() {
-    float radius = length(vStrawPos.xz) * uStrawRings;
-    float row = floor(radius);
-    float across = fract(radius);
-    float angle = atan(vStrawPos.z, vStrawPos.x);
-    // 고리가 클수록 꼬임 수도 늘어 꼬임 하나의 크기가 비슷합니다. 이웃한 고리는 꼬임이 엇갈립니다
-    float count = floor((row + 1.0) * uStrawTwist);
-    float braid = 0.5 + 0.5 * sin(angle * count + across * 4.2 + row * 2.4);
-    float rope = sin(across * 3.14159);
-    return rope * (0.62 + 0.38 * braid);
+// 마당 바닥 무늬 (이민정). 좌표는 마당 메시 자체 좌표(가장자리 반지름 약 0.875)입니다
+const YARD_GLSL = /* glsl */ `
+  varying vec3 vYardPos;
+  uniform vec3 uYardEarth;
+  float ydHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float ydNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(ydHash(i), ydHash(i + vec2(1.0, 0.0)), f.x), mix(ydHash(i + vec2(0.0, 1.0)), ydHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float ydFbm(vec2 p) {
+    float sum = 0.0;
+    float amp = 0.5;
+    for (int k = 0; k < 4; k++) {
+      sum += amp * ydNoise(p);
+      p *= 2.03;
+      amp *= 0.5;
+    }
+    return sum;
+  }
+  // 눈 덮인 마당: 둥글게 쌓인 눈더미의 높낮이 (0 = 움푹한 곳, 1 = 볼록한 곳)
+  float yardSnowHeight(vec2 p) {
+    return ydFbm(p * 2.4 + 1.7) * 0.75 + ydFbm(p * 7.5 + 9.1) * 0.25;
+  }
+  // 눈 색: 볼록한 곳은 하얗고 움푹한 곳은 푸르스름한 그늘. 아주 드물게 눈이 얇은 곳만 황토가 살짝 비칩니다
+  vec3 yardSnow(vec2 p) {
+    float h = yardSnowHeight(p);
+    vec3 snow = mix(vec3(0.8, 0.85, 0.94), vec3(1.0, 0.995, 0.98), smoothstep(0.28, 0.62, h));
+    float earth = smoothstep(0.2, 0.15, ydFbm(p * 3.1 + 21.0)) * 0.45;
+    return mix(snow, uYardEarth, earth);
   }
 `;
 
@@ -345,34 +363,37 @@ function applyShaderExtras(material: THREE.MeshStandardMaterial, extras: ShaderE
           diffuseColor.rgb *= mix(0.74 + 0.2 * furStrandValue, 1.08, uFurLayer);`,
         );
     }
-    if (extras.straw) {
-      shader.uniforms.uStrawRings = { value: extras.straw.rings };
-      shader.uniforms.uStrawTwist = { value: extras.straw.twist };
-      shader.uniforms.uStrawGroove = { value: new THREE.Color(extras.straw.groove) };
-      shader.uniforms.uStrawDepth = { value: extras.straw.depth };
+    if (extras.yard) {
+      shader.uniforms.uYardEarth = { value: new THREE.Color(extras.yard.earth) };
       vertex = vertex
-        .replace("#include <common>", "#include <common>\nvarying vec3 vStrawPos;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStrawPos = position;");
+        .replace("#include <common>", "#include <common>\nvarying vec3 vYardPos;\nvarying vec3 vYardX;\nvarying vec3 vYardUp;\nvarying vec3 vYardZ;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvYardPos = position;\nvYardX = normalMatrix * vec3(1.0, 0.0, 0.0);\nvYardUp = normalMatrix * vec3(0.0, 1.0, 0.0);\nvYardZ = normalMatrix * vec3(0.0, 0.0, 1.0);",
+        );
       fragment = fragment
-        .replace("#include <common>", `#include <common>\n${STRAW_GLSL}\nuniform vec3 uStrawGroove;\nuniform float uStrawDepth;`)
+        .replace("#include <common>", `#include <common>\n${YARD_GLSL}\nvarying vec3 vYardX;\nvarying vec3 vYardUp;\nvarying vec3 vYardZ;`)
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
-          float strawH = strawHeight();
-          diffuseColor.rgb = mix(uStrawGroove, diffuseColor.rgb, smoothstep(0.0, 0.75, strawH));`,
-        )
-        .replace(
+          diffuseColor.rgb = yardSnow(vYardPos.xz);`,
+        );
+      // 눈: 눈더미의 높낮이를 따라 겉면을 기울여, 평평한 바닥이 아니라 소복하게 쌓인 눈처럼 보이게 합니다
+      {
+        fragment = fragment.replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
-          // 높낮이를 따라 겉면을 기울여 새끼줄이 도톰해 보이게 합니다
-          vec3 strawSx = dFdx(-vViewPosition);
-          vec3 strawSy = dFdy(-vViewPosition);
-          vec3 strawR1 = cross(strawSy, normal);
-          vec3 strawR2 = cross(normal, strawSx);
-          float strawDet = dot(strawSx, strawR1);
-          vec2 strawSlope = vec2(dFdx(strawH), dFdy(strawH)) * uStrawDepth;
-          normal = normalize(abs(strawDet) * normal - sign(strawDet) * (strawSlope.x * strawR1 + strawSlope.y * strawR2));`,
+          // 높낮이의 기울기를 바로 옆 두 점의 차이로 재서(화면 픽셀이 아니라 마당 좌표에서) 계단 무늬 없이 매끈하게 기울입니다
+          vec2 snowP = vYardPos.xz;
+          float snowE = 0.01;
+          vec2 snowSlope = vec2(
+            yardSnowHeight(snowP + vec2(snowE, 0.0)) - yardSnowHeight(snowP - vec2(snowE, 0.0)),
+            yardSnowHeight(snowP + vec2(0.0, snowE)) - yardSnowHeight(snowP - vec2(0.0, snowE))
+          ) / (2.0 * snowE);
+          // 실제 겉면(발 둘레 눈 둔덕 등)의 기울기는 그대로 두고, 그 위에 눈더미 굴곡만 더합니다
+          normal = normalize(normal - (snowSlope.x * normalize(vYardX) + snowSlope.y * normalize(vYardZ)) * 0.08);`,
         );
+      }
     }
     if (extras.ground) {
       shader.uniforms.uGroundMatrix = extras.ground.matrix;
@@ -556,8 +577,9 @@ function faceLook(material: THREE.MeshStandardMaterial) {
   material.emissiveIntensity = 0.2;
   applyShaderExtras(material, {
     rim: { color: "#fff6e6", strength: 0.26 },
-    // 볼터치: 두 볼에서 부드럽게 번지는 분홍 (자리는 모델 파일 기준 좌표. Blender 의 (x, y, z) → (x, z, -y))
-    blush: { points: [[-0.112, 0.69, 0.295], [0.112, 0.69, 0.295]], radius: 0.043, color: "#f59aa2", strength: 0.6, matrix: sheepBlushMatrix },
+    // 볼터치: 두 볼에서 부드럽게 번지는 분홍 (자리는 모델 파일 기준 좌표. Blender 의 (x, y, z) → (x, z, -y)).
+    // 다리를 짧게 하며 양 몸을 0.025 내려서(scripts/blender/sheep_legs.py 의 LOWER) 높이도 같이 내렸습니다 (이민정)
+    blush: { points: [[-0.112, 0.665, 0.295], [0.112, 0.665, 0.295]], radius: 0.043, color: "#f59aa2", strength: 0.6, matrix: sheepBlushMatrix },
   });
 }
 
@@ -575,14 +597,17 @@ function feltLook(material: THREE.MeshStandardMaterial, layer: number, size: num
 }
 
 // 양털 재질. layer: 0 = 바탕, 1 = 가장 바깥 겹. size: 그 메시의 크기 배율(압축하면서 메시 좌표가 바뀌므로 맞춰 줍니다)
-function woolLook(material: THREE.MeshStandardMaterial, layer: number, size: number) {
-  material.color.set("#f9ecd2");
+// color: 꾸미기에서 고른 양 털 색 (새해 꾸미기의 "양", 이민정). 없으면 원래 크림색. 그림자 쪽 빛 · 가장자리 빛도 그 색을 따릅니다
+function woolLook(material: THREE.MeshStandardMaterial, layer: number, size: number, color?: string) {
+  material.color.set(color ?? "#f9ecd2");
   makeMatte(material, 1, 0.1);
-  material.emissive.set("#5a452c");
+  if (color) material.emissive.set(color).multiplyScalar(0.3);
+  else material.emissive.set("#5a452c");
   material.emissiveIntensity = 0.22;
+  const rim = color ? `#${new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.6).getHexString()}` : "#fff3dc";
   applyShaderExtras(material, {
     grain: { scale: 90 * size, strength: 0.35 },
-    rim: { color: "#fff3dc", strength: 0.34 },
+    rim: { color: rim, strength: 0.34 },
     fur: { layer, length: SHEEP_FUR / size, scale: SHEEP_FUR_DENSITY * size },
   });
 }
@@ -741,9 +766,12 @@ function makeVivid(material: THREE.MeshStandardMaterial, color: string, glow = 0
 }
 
 // 낮 배경(생일 스노우볼)용 색 입히기: 스스로 내는 빛 없이 색만 바꿉니다
+// 케이크 몸통 · 아이싱은 제 색으로 아주 은은하게 빛나서, 그늘 쪽이 어둡고 탁해지지 않고 맑은 색으로 남습니다 (이민정, 2026-11-29)
+const CAKE_GLOW = 0.16;
 function recolorPlain(material: THREE.MeshStandardMaterial, color: string) {
   material.color.set(color);
-  material.emissive.set("#000000");
+  material.emissive.set(color).multiplyScalar(CAKE_GLOW);
+  material.emissiveIntensity = 1;
 }
 
 // 생일 받침대에 꾸미기 색 입히기 (김미영).
@@ -901,10 +929,11 @@ const MATERIAL_TUNES: Record<string, Tune> = {
     material.emissiveIntensity = 0.22;
     applyShaderExtras(material, { grain: { scale: 150, strength: 0.16 } });
   },
+  // 발끝: 짙은 갈색 (scripts/blender/sheep_legs.py, 이민정)
   W_Sheep_Hoof: (material) => {
-    makeMatte(material, 0.9, 0.1);
-    material.emissive.set("#4a3520");
-    material.emissiveIntensity = 0.2;
+    makeMatte(material, 0.85, 0.1);
+    material.emissive.set("#2a1810");
+    material.emissiveIntensity = 0.15;
   },
   // 눈은 까만 유리구슬처럼 반짝이게
   W_Sheep_Eye: (material) => {
@@ -917,13 +946,13 @@ const MATERIAL_TUNES: Record<string, Tune> = {
   W_Sheep_Nose: (material) => makeMatte(material, 0.9, 0.1),
   W_Sheep_Mouth: (material) => makeMatte(material, 0.9, 0.1),
   // 마당: 짚으로 엮은 둥근 멍석을 깐 것처럼 (볏짚색에 새끼줄 고리 무늬)
+  // 마당: 소복하게 눈이 쌓인 마당 (예전 멍석 무늬에서 바꿈, 이민정). 볼록한 곳은 하얗고 움푹한 곳은 푸르스름하며, 눈 알갱이가 반짝입니다
   W_Yard: (material) => {
-    material.color.set("#d2a866");
-    makeMatte(material, 1, 0.04);
-    material.emissive.set("#5a3a14");
-    material.emissiveIntensity = 0.3;
-    // 굴곡을 크게 주면 옆에서 비추는 푸른 조명이 걸려 초록빛이 돌아서, 굴곡은 아주 얕게 두고 짙은 갈색으로만 무늬를 냅니다
-    applyShaderExtras(material, { straw: { rings: 13, twist: 6, groove: "#8f6232", depth: 0.04 }, ground: yardShade });
+    material.color.set("#ffffff");
+    makeMatte(material, 0.95, 0.02);
+    material.emissive.set("#dfe6f5");
+    material.emissiveIntensity = 0.22;
+    applyShaderExtras(material, { yard: { kind: "snow", earth: "#c89a5f" }, sparkle: { scale: 140, strength: 0.7 }, ground: yardShade });
   },
   // 붉은 2027: 일출 배경 위에서도 묻히지 않게 스스로 빛납니다
   W_Year_Red: (material) => {
@@ -973,6 +1002,15 @@ const MATERIAL_TUNES: Record<string, Tune> = {
     material.emissiveIntensity = 0.7;
     applyEaveLook(material, "gold");
   },
+  // 기와 끝 막새 (새해, 이민정): 금빛 막새 대신 기와와 같은 먹색에 단순한 문양(그림). 기와 끝 두께 면과 같은 마감
+  W_Eave_Mak: (material) => {
+    makeSatin(material);
+    material.emissive.set("#161922");
+    material.emissiveIntensity = 0.3;
+  },
+  // 받침대 (새해, 이민정): 화강석 벽 · 계단과 회색 벽돌 띠 (그림은 design/blender/textures, scripts/blender/newyear_base.py)
+  W_Base_Stone: (material) => makeMatte(material, 0.9, 0.18),
+  W_Base_Brick: (material) => makeMatte(material, 0.85, 0.18),
   W_Wall_StoneDark: (material) => {
     makeMatte(material, 0.95, 0.1);
     applyShaderExtras(material, { grain: { scale: 60, strength: 0.45 } });
@@ -1472,6 +1510,14 @@ export function GlobeInnerLights({ kind = "christmas" }: { kind?: GlobeKind }) {
 }
 
 // 꾸미기 색을 입힙니다. 가장자리에 스며드는 빛도 그 색에 맞춥니다.
+// 새해 받침대(한옥 기단)의 돌 · 벽돌 그림에 고른 색을 입힙니다 (이민정). 그림은 회색이라, 그림의 평균 밝기로 나눈 색을 곱하면
+// 돌의 평균 색이 고른 색과 비슷해지고, 돌 결 · 줄눈의 밝고 어두운 차이는 그대로 남습니다.
+const STONE_TEXTURE_LEVEL = 0.37; // 화강석 그림의 평균 밝기 (선형)
+const STONE_MATERIALS = ["W_Base_Stone", "W_Base_Brick"];
+function tintStone(material: THREE.MeshStandardMaterial, color: string) {
+  material.color.set(color).multiplyScalar(1 / STONE_TEXTURE_LEVEL);
+}
+
 function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrength: number) {
   material.color.set(color);
   material.emissive.set(color).multiplyScalar(0.35);
@@ -1618,7 +1664,9 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       }
       if (name === SHEEP_WOOL || name === SHEEP_LEG) {
         // 양털 · 펠트: 바탕 겹 위에 바깥으로 부풀린 털 겹을 여러 장 더 그립니다
-        const look = name === SHEEP_WOOL ? woolLook : feltLook;
+        // 새해 스노우볼의 양 털 색은 트리 색 자리(treeColor)로 받습니다. 다리(펠트)는 얼굴처럼 크림색 그대로
+        const woolColor = kind === "newyear" ? treeColor : undefined;
+        const look = name === SHEEP_WOOL ? (material: THREE.MeshStandardMaterial, layer: number, size: number) => woolLook(material, layer, size, woolColor) : feltLook;
         const layers = name === SHEEP_WOOL ? SHEEP_FUR_LAYERS : SHEEP_FELT.layers;
         mesh.updateWorldMatrix(true, false);
         const size = mesh.getWorldScale(new THREE.Vector3()).x;
@@ -1642,6 +1690,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
         if (name === TREE_MATERIAL && treeColor) recolor(next, treeColor, 0.2);
         if (name === TRUNK_MATERIAL && trunkColor) recolor(next, trunkColor, 0.1);
         if (name === BASE_MATERIAL && baseColor) recolor(next, baseColor, 0.18);
+        if (STONE_MATERIALS.includes(name) && baseColor) tintStone(next, baseColor);
         // 생일 스노우볼: 케이크 색(treeColor) · 아이싱 색(trunkColor) · 받침대 색 · 풍선 색
         if (name === CAKE_MATERIAL && treeColor) recolorPlain(next, treeColor);
         if (name === ICING_MATERIAL && trunkColor) recolorPlain(next, trunkColor);
@@ -1670,10 +1719,12 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
     }
     // 유리는 건너편 안쪽 면을 먼저, 앞면을 나중에 그립니다.
     // 생일 스노우볼: 밝은 하늘 배경이 유리에 하얗게 비쳐 안이 흐려 보이지 않게 반사를 줄입니다 (김미영)
+    // 파스텔 케이크가 눈에 잘 안 띈다는 피드백으로 유리를 더 맑게: 비친 하늘 0.35 → 0.15, 창빛 반사 · 푸른 기운 절반 (이민정, 2026-11-29)
     if (kind === "birthday") {
       for (const glass of [glassFront, glassBack]) {
-        glass.uniforms.uMirror.value = 0.35;
+        glass.uniforms.uMirror.value = 0.15;
         glass.uniforms.uBoost.value = 0.1;
+        glass.uniforms.uShine.value = 0.5;
       }
     }
     for (const mesh of glassMeshes) {

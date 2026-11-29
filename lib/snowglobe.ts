@@ -88,7 +88,8 @@ const offFront = (slot: Slot) => Math.abs(Math.atan2(slot.position[0], slot.posi
 const side = (slot: Slot) => (offFront(slot) < Math.PI / 3 ? 0 : offFront(slot) < (Math.PI * 2) / 3 ? 1 : 2);
 
 // 한 스노우볼의 자리 묶음: 자리, 자리 사이의 거리, 자리마다의 기본 점수
-type SlotSet = { slots: Slot[]; apart: number[][]; score: Record<Slot["kind"], number[]>; spread: { reach: number; weight: number; sideWeight: number; byKind?: boolean } };
+// sameShape: 같은 모양끼리의 거리를 이 비율로 줄여 셉니다 (1 보다 작으면 같은 모양끼리 더 멀리 떨어짐)
+type SlotSet = { slots: Slot[]; apart: number[][]; score: Record<Slot["kind"], number[]>; spread: { reach: number; weight: number; sideWeight: number; byKind?: boolean; sameShape?: number } };
 
 // strict: 모양에 맞지 않는 종류의 자리는 맞는 자리가 다 찰 때까지 쓰지 않습니다 (생일 케이크: 머랭 키스가 옆면에 붙지 않게)
 function createSlotSet(slots: Slot[], strict = false, spread: SlotSet["spread"] = { reach: 0.6, weight: 1, sideWeight: 10 }): SlotSet {
@@ -103,7 +104,9 @@ function createSlotSet(slots: Slot[], strict = false, spread: SlotSet["spread"] 
 
 const TREE_SET = createSlotSet(SLOTS);
 // 새해 스노우볼: 양 몸통의 자리 (design/blender/newyear.blend 의 Slot_00 ~ Slot_38)
-const NEWYEAR_SET = createSlotSet(newyearSlotData.slots as unknown as Slot[]);
+// 양 몸은 장식을 달 수 있는 넓이가 좁아서, 앞쪽부터 채우면 한곳에 뭉칩니다. 생일 케이크처럼 앞쪽은 조금만 더 좋게 보고
+// 이미 달린 장식에서 먼 자리를 훨씬 좋게 봐서 고르게 퍼지게 하고, 같은 모양끼리는 더 떨어지게 합니다 (이민정)
+const NEWYEAR_SET = createSlotSet(newyearSlotData.slots as unknown as Slot[], false, { reach: 0.45, weight: 7, sideWeight: 1.2, sameShape: 0.5 });
 // 생일 스노우볼: 케이크 윗면(hang) · 옆면(slope)의 자리 (scripts/blender/export_birthday.py 가 design/blender/birthdayglobe.blend 에서 뽑음)
 // 자리가 종류마다 넉넉해서, 한 가지 토핑만 골라도 거의 모두 제 종류 자리에 놓입니다.
 // 앞쪽부터 놓되(옆 · 뒤는 조금 덜 좋게), 이미 놓인 토핑에서 먼 자리를 훨씬 좋게 봐서 고르게 퍼집니다.
@@ -122,13 +125,18 @@ function wantedSlot(position: unknown, slots: Slot[]): Slot | undefined {
 }
 
 // 비어 있는 자리 중 가장 좋은 자리. 한곳에 몰리지 않게, 이미 달린 오너먼트에서 먼 자리에 점수를 더 줍니다.
-function pickSlot(set: SlotSet, kind: Slot["kind"], used: Set<number>): Slot | undefined {
+// used: 이미 쓴 자리 → 그 자리에 달린 모양. shape: 지금 달 모양
+function pickSlot(set: SlotSet, kind: Slot["kind"], used: Map<number, OrnamentShape>, shape?: OrnamentShape): Slot | undefined {
   let best: Slot | undefined;
   let bestScore = -Infinity;
   for (const slot of set.slots) {
     if (used.has(slot.id)) continue;
     let near = set.spread.reach;
-    for (const id of used) if (!set.spread.byKind || set.slots[id].kind === slot.kind) near = Math.min(near, set.apart[slot.id][id]);
+    for (const [id, other] of used) {
+      if (set.spread.byKind && set.slots[id].kind !== slot.kind) continue;
+      const same = set.spread.sameShape !== undefined && other === shape ? set.spread.sameShape : 1;
+      near = Math.min(near, set.apart[slot.id][id] * same);
+    }
     const score = set.score[kind][slot.id] + near * set.spread.weight;
     if (score > bestScore) {
       bestScore = score;
@@ -149,8 +157,22 @@ function rotate([x, y, z]: [number, number, number], [qx, qy, qz, qw]: Slot["qua
 // 모양마다 더 키우는 배율. 지팡이 사탕은 가늘어서 볼과 같은 크기로는 트리에서 잘 안 보입니다.
 const SHAPE_SCALE: Partial<Record<OrnamentShape, number>> = { cane: 1.4 };
 
+// 새해 장식을 자리의 바깥 방향으로 미는 길이 (원형 크기 기준, 가장 긴 쪽이 2). 이민정
+// 새해 자리는 양 털 끝이 살짝 묻히는 높이에 있습니다(scripts/blender/newyear_slots.py). 원형마다 기준점 뒤로 튀어나온 길이가 달라서
+// (복주머니 0.35 · 노리개 0.09 · 방패연 0), 두꺼운 복주머니는 뒤쪽 절반쯤 털에 묻히게 조금만 밉니다.
+// 얇은 노리개 · 방패연은 털 뭉치에 가려 안 보이는 일이 없도록 털 끝 위로 올라오게 더 밉니다.
+// 메시지 장식은 1.25 배로 그리므로(SnowGlobeGlb.tsx 의 MESSAGE_SCALE) 그만큼 더 밉니다.
+const NEWYEAR_BACK: Partial<Record<OrnamentShape, number>> = { pouch: 0.17, norigae: 0.4, kite: 0.35 };
+const NEWYEAR_MESSAGE_SCALE = 1.25;
+
 // 그 자리에 그 모양을 놓을 때의 위치와 크기
 function fit(slot: Slot, shape: OrnamentShape): { position: [number, number, number]; scale: number } {
+  const back = NEWYEAR_BACK[shape];
+  if (back) {
+    // 자리의 바깥 방향은 로컬 +z (Blender 의 로컬 -Y)
+    const [dx, dy, dz] = rotate([0, 0, back * slot.cookieScale * NEWYEAR_MESSAGE_SCALE], slot.quaternion);
+    return { position: [slot.position[0] + dx, slot.position[1] + dy, slot.position[2] + dz], scale: slot.cookieScale };
+  }
   if (!hangs(shape)) return { position: slot.position, scale: slot.cookieScale };
   const grow = SHAPE_SCALE[shape] ?? 1;
   if (slot.ballScale !== null) return { position: slot.position, scale: slot.ballScale * grow };
@@ -165,16 +187,16 @@ function fit(slot: Slot, shape: OrnamentShape): { position: [number, number, num
 // kind: 스노우볼 주제. 주제마다 자리 묶음과 달 수 있는 모양이 다릅니다 (안 넘기면 크리스마스).
 export function placeOrnaments<T extends OrnamentLike>(ornaments: T[], kind: GlobeKind = "christmas"): PlacedOrnament<T>[] {
   const set = slotSet(kind);
-  const used = new Set<number>();
+  const used = new Map<number, OrnamentShape>();
   const placed: PlacedOrnament<T>[] = [];
 
   for (const ornament of ornaments) {
     const shape = toShape(ornament.shape, kind);
     const wanted = wantedSlot(ornament.position, set.slots);
-    const slot = (wanted && !used.has(wanted.id) ? wanted : undefined) ?? pickSlot(set, slotKind(shape, kind), used);
+    const slot = (wanted && !used.has(wanted.id) ? wanted : undefined) ?? pickSlot(set, slotKind(shape, kind), used, shape);
     if (!slot) continue;
 
-    used.add(slot.id);
+    used.set(slot.id, shape);
     placed.push({ key: `message-${ornament.id}`, slot, shape, color: ornament.color, metallic: false, ...fit(slot, shape), ornament });
   }
 

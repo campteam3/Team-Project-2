@@ -37,14 +37,20 @@ export function NightLights() {
 
 // 생일 스노우볼의 낮 조명: 밝은 하늘 배경에서 케이크가 칙칙해 보이지 않게, 흰빛에 가까운 밝은 빛으로 고르게 비춥니다. (김미영)
 // 밤 조명(NightLights)의 푸른 달빛 · 분홍 · 하늘색 옆 조명 대신, 위에서 내리는 햇빛과 부드러운 채움 빛을 씁니다.
+// 파스텔 케이크가 밝은 하늘에 묻혀 보인다는 피드백으로(이민정, 2026-11-29): 사방에서 고르게 채우는 빛(주변광 · 환경 반사)을 줄여
+// 그늘이 생기게 하고, 뒤쪽 위에서 비추는 테두리 빛을 세게 해서 케이크 · 풍선 가장자리가 배경에서 떨어져 보이게 했습니다.
 export function DayLights() {
   return (
     <>
-      <ambientLight intensity={0.5} color="#fff6f3" />
-      <directionalLight position={[2.5, 5, 4]} intensity={1.1} color="#fffaf2" />
-      <directionalLight position={[-3.5, 2.5, 3]} intensity={0.45} color="#fff3f1" />
-      <directionalLight position={[0, 3, -4]} intensity={0.3} color="#ffe9f1" />
-      <Environment resolution={256} environmentIntensity={0.45}>
+      {/* 색 온도: 햇빛은 살짝 따뜻한 살구빛, 그늘 쪽을 채우는 빛은 따뜻한 크림빛.
+          (그늘 빛을 연보라로 했더니 노란 아이싱의 그늘이 반대색이 섞여 회색으로 탁해져서 바꿈) */}
+      <ambientLight intensity={0.3} color="#fff1e4" />
+      <directionalLight position={[2.5, 5, 4]} intensity={1.15} color="#ffe9d6" />
+      <directionalLight position={[-3.5, 2.5, 3]} intensity={0.4} color="#fff0e0" />
+      {/* 테두리 빛: 뒤쪽 위 양옆에서 */}
+      <directionalLight position={[-3, 4, -4]} intensity={1.1} color="#fff4f8" />
+      <directionalLight position={[3, 3, -4]} intensity={0.8} color="#ffffff" />
+      <Environment resolution={256} environmentIntensity={0.3}>
         <mesh scale={30}>
           <sphereGeometry args={[1, 16, 16]} />
           <meshBasicMaterial color="#d8d3dc" side={THREE.BackSide} />
