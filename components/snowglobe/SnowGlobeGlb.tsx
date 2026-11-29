@@ -51,6 +51,8 @@ function createGlassMaterial(back: boolean) {
       // 밝은 낮 배경(생일 스노우볼)에서는 비친 배경이 유리를 뿌옇게 덮으므로 줄입니다: 비치는 정도(uMirror)와 밝은 곳을 더 밝히는 정도(uBoost). 기본 1
       uMirror: { value: 1 },
       uBoost: { value: 1 },
+      // 창빛 반사 · 유리의 푸른 기운의 세기. 기본 1 (생일 스노우볼은 유리를 더 맑게 하려고 줄임)
+      uShine: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform vec3 uCenter;
@@ -79,6 +81,7 @@ function createGlassMaterial(back: boolean) {
       uniform float uBackdropImageAspect;
       uniform float uMirror;
       uniform float uBoost;
+      uniform float uShine;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vClip;
@@ -143,10 +146,10 @@ function createGlassMaterial(back: boolean) {
         float windows = sheen + windowA + windowB;
         vec3 windowTint = vec3(1.0, 0.97, 0.95);
         // 창 위쪽이 더 밝고 아래로 갈수록 옅어지게
-        float reflection = windows * (0.4 + 0.6 * fresnel) * (0.75 + 0.5 * clamp(r.y, 0.0, 1.0));
+        float reflection = windows * (0.4 + 0.6 * fresnel) * (0.75 + 0.5 * clamp(r.y, 0.0, 1.0)) * uShine;
 
         // 4) 유리의 부피: 가장자리로 갈수록 짙어지는 옅은 푸른 기운과, 테두리 안쪽을 따라 도는 밝은 빛
-        float body = (0.012 + 0.075 * pow(rim, 10.0)) * front;
+        float body = (0.012 + 0.075 * pow(rim, 10.0)) * front * uShine;
         vec3 bodyColor = vec3(0.62, 0.74, 1.0);
         // 빛이 유리를 지나 맺히는 밝은 초승달: 오른쪽 아래가 가장 밝고, 왼쪽 위에 옅게 하나 더
         float glowR = band(rim, 0.93, 0.03, 0.03) * smoothstep(0.35, 0.95, dot(side, normalize(vec2(0.78, -0.62))));
@@ -763,9 +766,12 @@ function makeVivid(material: THREE.MeshStandardMaterial, color: string, glow = 0
 }
 
 // 낮 배경(생일 스노우볼)용 색 입히기: 스스로 내는 빛 없이 색만 바꿉니다
+// 케이크 몸통 · 아이싱은 제 색으로 아주 은은하게 빛나서, 그늘 쪽이 어둡고 탁해지지 않고 맑은 색으로 남습니다 (이민정, 2026-11-29)
+const CAKE_GLOW = 0.16;
 function recolorPlain(material: THREE.MeshStandardMaterial, color: string) {
   material.color.set(color);
-  material.emissive.set("#000000");
+  material.emissive.set(color).multiplyScalar(CAKE_GLOW);
+  material.emissiveIntensity = 1;
 }
 
 // 생일 받침대에 꾸미기 색 입히기 (김미영).
@@ -1713,10 +1719,12 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
     }
     // 유리는 건너편 안쪽 면을 먼저, 앞면을 나중에 그립니다.
     // 생일 스노우볼: 밝은 하늘 배경이 유리에 하얗게 비쳐 안이 흐려 보이지 않게 반사를 줄입니다 (김미영)
+    // 파스텔 케이크가 눈에 잘 안 띈다는 피드백으로 유리를 더 맑게: 비친 하늘 0.35 → 0.15, 창빛 반사 · 푸른 기운 절반 (이민정, 2026-11-29)
     if (kind === "birthday") {
       for (const glass of [glassFront, glassBack]) {
-        glass.uniforms.uMirror.value = 0.35;
+        glass.uniforms.uMirror.value = 0.15;
         glass.uniforms.uBoost.value = 0.1;
+        glass.uniforms.uShine.value = 0.5;
       }
     }
     for (const mesh of glassMeshes) {
