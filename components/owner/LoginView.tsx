@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import Stage from "@/components/stage/Stage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { addGiftToGlobe, getGlobe, openFailureMessage, openGlobe, type Globe } from "@/lib/api";
+import { giftPath } from "@/lib/ait";
 import { giftParam, withGift } from "@/lib/gift-link";
 import { globePath, saveOwnerToken } from "@/lib/owner-token";
 import { DEFAULT_THEME, parseTheme } from "@/lib/theme";
@@ -162,7 +163,7 @@ export default function LoginView() {
         </p>
 
         <div className="flex items-center gap-3">
-          <ButtonLink variant="secondary" icon="arrow-left" href={gift ? `/gift/${gift}` : known && !missing ? globePath(known) : "/"}>
+          <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && !missing ? globePath(known) : "/"}>
             돌아가기
           </ButtonLink>
           <Button type="submit" disabled={busy}>

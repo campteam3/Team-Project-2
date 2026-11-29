@@ -23,6 +23,9 @@ Thumbs.db
 .env*
 !.env.example
 
+# 앱인토스 번들: 버전 이름을 붙인 것만 bundles/ 에 올립니다 (ait build 가 루트에 만드는 파일은 올리지 않음)
+/*.ait
+
 # vercel
 .vercel
 

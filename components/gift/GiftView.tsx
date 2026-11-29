@@ -5,7 +5,7 @@
 // 스노우볼이 없으면 만들기(/new?gift=), 있으면 로그인(/login?gift=)으로 가고, 거기서 다 끝나면 자동으로 달립니다.
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useRouteId } from "@/lib/route-id";
 import { useCallback, useEffect, useState } from "react";
 import NotFoundView from "@/components/NotFoundView";
 import GiftMessageCard from "@/components/gift/GiftMessageCard";
@@ -26,7 +26,7 @@ const linkClass =
   "pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink";
 
 export default function GiftView() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRouteId();
   const [view, setView] = useState<View>({ status: "loading" });
   const [opened, setOpened] = useState(false);
 

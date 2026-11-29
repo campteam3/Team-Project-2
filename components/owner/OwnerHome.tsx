@@ -16,6 +16,7 @@ import { Dock } from "@/components/ui/Dock";
 import { closeGlobe, deleteOrnament, type Globe } from "@/lib/api";
 import { copyText, showLinkToCopy } from "@/lib/copy";
 import { clearOwnerToken, globePath } from "@/lib/owner-token";
+import { globeShareUrl } from "@/lib/ait";
 import { giftResult } from "@/lib/gift-link";
 import { loadReadState, saveReadState, type ReadState } from "@/lib/read-state";
 import { MAX_ORNAMENTS } from "@/lib/snowglobe";
@@ -64,7 +65,7 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
   const index = selectedId ? ornaments.findIndex((o) => o.id === selectedId) : -1;
   const selected = index >= 0 ? ornaments[index] : null;
   const name = globeName(globe);
-  const url = `${window.location.origin}${globePath(nickname)}`;
+  const url = globeShareUrl(nickname);
 
   const update = (next: ReadState) => {
     setState(next);

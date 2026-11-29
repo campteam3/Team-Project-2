@@ -10,7 +10,8 @@
 // 개발용: /globe/demo?kind=newyear 이면 샘플을 새해 스노우볼로 봅니다(오너먼트는 복주머니 · 방패연 · 노리개를 번갈아, 저장하지 않음, 차명근).
 // 개발용: /globe/demo?full=1 이면 샘플을 오너먼트 자리 수만큼 채워 "가득 찼어요" 화면을 봅니다(저장하지 않음, 김미영).
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouteId } from "@/lib/route-id";
 import { useEffect, useRef, useState } from "react";
 import { getGlobe, getMessages, type Globe } from "@/lib/api";
 import { clearOwnerToken, loadOwnerToken } from "@/lib/owner-token";
@@ -76,7 +77,7 @@ async function loadView(nickname: string, previewFriend = false, previewFull = f
 }
 
 export default function GlobeView() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRouteId();
   const nickname = decode(id).trim().toLowerCase();
   const isDemo = nickname === DEMO;
   const searchParams = useSearchParams();
