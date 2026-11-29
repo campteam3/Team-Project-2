@@ -113,17 +113,16 @@ export default function GlobeKindPicker({ kind, onPick }: { kind: GlobeKind; onP
         </div>
       )}
       {/* 안내 말풍선: 자리를 차지하지 않게 버튼 아래에 띄우고, 누르는 것을 막지 않습니다. 읽어 주는 프로그램에는 버튼 이름으로 충분해 숨깁니다 */}
-      {/* 휴대폰: 버튼 아래에는 제목이 있어 가리므로, 버튼 오른쪽(소리 버튼과의 사이)에 두 줄로 띄웁니다 */}
+      {/* 휴대폰: 버튼 아래에는 제목이 있어 가리므로, 버튼 오른쪽(소리 버튼과의 사이)에 한 줄로 띄웁니다.
+          자리가 좁아 글자 사이를 조금 좁히고, 380px 보다 좁은 화면에서는 글자를 한 단계 줄입니다 */}
       {!open && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-full top-[22px] ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2.5 py-1 text-center text-[12px] font-bold leading-[1.3] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft sm:hidden ${
+          className={`pointer-events-none absolute left-full top-[22px] ml-2 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2 py-1.5 text-[12px] font-bold leading-none tracking-[-0.04em] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft max-[380px]:px-1.5 max-[380px]:text-[11px] max-[380px]:tracking-[-0.06em] sm:hidden ${
             coach ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"
           }`}
         >
-          {others}도
-          <br />
-          있어요
+          {others}도 있어요
           <span className="absolute right-full top-1/2 size-0 -translate-y-1/2 border-y-[6px] border-r-[6px] border-y-transparent border-r-glow" />
         </span>
       )}
