@@ -25,3 +25,18 @@ export const giftPath = (giftId: string) => (IS_AIT ? `/gift/${AIT_PAGE}?id=${en
 const shareOrigin = () => (IS_AIT ? SITE_URL : window.location.origin);
 export const globeShareUrl = (nickname: string) => `${shareOrigin()}${globeWebPath(nickname)}`;
 export const giftShareUrl = (giftId: string) => `${shareOrigin()}${giftWebPath(giftId)}`;
+
+// 토스 앱에서 이 미니앱의 화면을 여는 주소(intoss://앱이름/경로). 앱이름은 apps-in-toss.config.ts 의 appName 과 같아야 합니다.
+export const AIT_APP_NAME = "skku";
+
+// 웹 주소(…/globe/닉네임 · …/gift/번호)를 토스 앱 안의 같은 화면 주소로 바꿉니다. 모르는 모양이면 미니앱의 첫 화면입니다.
+export function aitDeepLink(webUrl: string): string {
+  let pathname = "";
+  try {
+    pathname = new URL(webUrl).pathname;
+  } catch {
+    // 주소가 아니면 첫 화면으로
+  }
+  const [, page, id] = pathname.match(/^\/(globe|gift)\/([^/]+)\/?$/) ?? [];
+  return `intoss://${AIT_APP_NAME}${page && id ? `/${page}/${AIT_PAGE}?id=${id}` : ""}`;
+}

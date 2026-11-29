@@ -14,7 +14,8 @@ import { useNotice } from "@/components/stage/useNotice";
 import { Button } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { closeGlobe, deleteOrnament, type Globe } from "@/lib/api";
-import { copyText, showLinkToCopy } from "@/lib/copy";
+import { showLinkToCopy } from "@/lib/copy";
+import { copyShareLink } from "@/lib/share-link";
 import { clearOwnerToken, globePath } from "@/lib/owner-token";
 import { globeShareUrl } from "@/lib/ait";
 import { giftResult } from "@/lib/gift-link";
@@ -115,7 +116,7 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
   };
 
   const copyLink = async () => {
-    if (await copyText(url)) say("링크를 복사했어요");
+    if (await copyShareLink(url)) say("링크를 복사했어요");
     else showLinkToCopy(url);
   };
 

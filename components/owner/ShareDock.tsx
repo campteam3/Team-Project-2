@@ -7,7 +7,9 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { Icon } from "@/components/ui/Icons";
+import { IS_AIT } from "@/lib/ait";
 import { copyText, showLinkToCopy } from "@/lib/copy";
+import { copyShareLink, openShareSheet } from "@/lib/share-link";
 import { loadKakao, shareKakao } from "@/lib/kakao";
 import { itemWord, type GlobeKind } from "@/lib/theme";
 
@@ -74,13 +76,22 @@ export default function ShareDock({
 
   // 카카오 SDK 를 미리 불러 둡니다. 버튼을 누른 뒤에 불러오면 브라우저가 공유 창을 막을 수 있습니다.
   useEffect(() => {
-    void loadKakao();
+    if (!IS_AIT) void loadKakao(); // 앱인토스 번들은 카카오 SDK 대신 휴대폰 공유 창을 씁니다
   }, []);
 
   // 복사가 안 되면 링크를 직접 골라 복사할 수 있는 창을 띄웁니다 (lib/copy.ts)
   const onCopy = async () => {
-    if (await copyText(url)) show("링크를 복사했어요");
+    if (await copyShareLink(url)) show("링크를 복사했어요");
     else showLinkToCopy(url);
+    onShared?.();
+  };
+
+  // 앱인토스 번들: 토스 앱에서 열리는 링크를 휴대폰 공유 창으로 보냅니다. 안 열리면 링크를 복사합니다.
+  const onShareSheet = async () => {
+    if (!(await openShareSheet(url, share.text))) {
+      if (await copyShareLink(url)) show("링크를 복사했어요");
+      else showLinkToCopy(url);
+    }
     onShared?.();
   };
 
@@ -103,8 +114,8 @@ export default function ShareDock({
         <Button icon="copy" onClick={onCopy}>
           링크 복사
         </Button>
-        <Button variant="secondary" icon="message" onClick={onKakao}>
-          카카오톡으로 보내기
+        <Button variant="secondary" icon="message" onClick={IS_AIT ? onShareSheet : onKakao}>
+          {IS_AIT ? "공유하기" : "카카오톡으로 보내기"}
         </Button>
       </Dock>
     </div>

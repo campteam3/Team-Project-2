@@ -67,10 +67,23 @@ function flattenSegmentFiles(dir) {
   }
 }
 
+// 토스 링크(intoss://앱이름/globe/view?id=…)로 들어오면 /globe/view 를 찾는데, 정적 빌드는 /globe/view/index.html 로 만듭니다.
+// 끝의 / 없이도 열리도록 같은 내용을 /globe/view.html 로도 둡니다.
+function addHtmlAliases(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
+    const full = path.join(dir, entry.name);
+    addHtmlAliases(full);
+    const index = path.join(full, "index.html");
+    if (existsSync(index)) copyFileSync(index, path.join(dir, `${entry.name}.html`));
+  }
+}
+
 rmSync(path.join(root, "out"), { recursive: true, force: true }); // 지난 빌드의 파일이 섞이지 않게
 run("node scripts/compress-models.mjs");
 run("npx next build", { NEXT_PUBLIC_AIT: "1" });
 flattenSegmentFiles(path.join(root, "out"));
+addHtmlAliases(path.join(root, "out"));
 run("npx ait build");
 
 const built = path.join(root, `${appName}.ait`);

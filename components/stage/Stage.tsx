@@ -7,6 +7,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
+import { IS_AIT } from "@/lib/ait";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { Ornament } from "@/lib/api";
@@ -132,6 +133,21 @@ export default function Stage(props: StageProps) {
     if (movedInSite && window.history.length > 1) router.back();
     else router.push("/");
   };
+  // 앱인토스 번들: 토스 네비게이션 바에 뒤로 가기가 있어서 이 화면의 뒤로 가기 버튼은 숨깁니다(둘이 함께 보이면 안 됨).
+  // 단계가 있는 화면(onBack)에서는 토스의 뒤로 가기가 한 단계 앞으로 가게 이어 줍니다.
+  const onBackRef = useRef(onBack);
+  useEffect(() => {
+    onBackRef.current = onBack;
+  }, [onBack]);
+  const stepBack = !!onBack;
+  useEffect(() => {
+    if (!IS_AIT || !stepBack) return;
+    let off = () => {};
+    void import("@/lib/ait-sdk").then(({ onTossBack }) => {
+      off = onTossBack(() => onBackRef.current?.());
+    });
+    return () => off();
+  }, [stepBack]);
   const hasScene = !!scene;
   // 명판에 새길 이름은 3D 명판 면에 직접 그립니다 (FEEDBACK B4: 글자가 명판에 붙어 함께 돌게).
   // 같은 글자를 보이지 않게 화면에도 두어 명판이 아래쪽 UI 와 겹치지 않게 재는 데 쓰고, 3D 를 못 쓰는 기기에서는 이 글자를 보여 줍니다.
@@ -662,7 +678,7 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
         {/* z-20: 왼쪽 위 스노우볼 고르기 목록이 펼쳐질 때 제목 위에 오게 합니다 (휴대폰에서 제목과 겹침, 차명근) */}
         <div className="pointer-events-auto absolute left-4 top-4 z-20 flex flex-col items-start gap-2 kb:hidden sm:left-8 sm:top-8">
           <IconButton icon="maximize" label="전체 화면" onClick={toggleFullscreen} className="max-sm:hidden" />
-          {topLeft ?? <IconButton icon="arrow-left" label="뒤로 가기" onClick={goBack} />}
+          {topLeft ?? (IS_AIT ? null : <IconButton icon="arrow-left" label="뒤로 가기" onClick={goBack} />)}
         </div>
         <div className="pointer-events-auto absolute right-4 top-4 flex gap-2 kb:hidden sm:right-8 sm:top-8">
           {saveAs && webgl && !scene && <IconButton icon="camera" label="사진 찍기" onClick={openPhoto} />}
