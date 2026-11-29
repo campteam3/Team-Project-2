@@ -153,7 +153,8 @@ try:
         toppings.append(temp)
         for material in temp.data.materials:
             renamed.append((material, material.name))
-            material.name = "Orn_Main_" + name[6:]
+            # 별 젤리 속 반짝이 가루(Top_JellyGlitter)는 고른 색을 입히지 않는 부분이라 Orn_Metal_ 로 (이민정)
+            material.name = ("Orn_Metal_" if "Glitter" in material.name else "Orn_Main_") + name[6:]
     temps += toppings
     export(os.path.join(ROOT, "public", "models", "ornaments-birthday.glb"), toppings)
 
@@ -172,7 +173,8 @@ try:
             slots.append(
                 {
                     "id": len(slots),
-                    "kind": kind,
+                    # 윗면 가장자리를 두르는 크림 자리는 "edge" (scripts/blender/birthday_top_slots.py, 이민정)
+                    "kind": "edge" if item.get("ring") == "edge" else kind,
                     "tier": 0,
                     "position": [round(x, 4), round(z, 4), round(-y, 4)],
                     "quaternion": [0, round(math.sin(yaw / 2), 5), 0, round(math.cos(yaw / 2), 5)],

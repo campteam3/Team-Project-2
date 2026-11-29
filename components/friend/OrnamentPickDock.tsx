@@ -10,7 +10,7 @@ import { Button, IconButton } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { Icon } from "@/components/ui/Icons";
 import { SHAPE_LABEL, shapesFor, type OrnamentShape } from "@/lib/snowglobe";
-import { itemWord, ORNAMENT_OPTIONS, ornamentSwatch, type GlobeKind } from "@/lib/theme";
+import { itemWord, ornamentOptionLabel, ornamentOptionsFor, ornamentSwatch, type GlobeKind } from "@/lib/theme";
 
 type Props = {
   kind?: GlobeKind; // 오너먼트를 달 스노우볼의 주제. 주제마다 고를 수 있는 모양이 다릅니다 (안 넘기면 볼 · 별 · 하트)
@@ -51,15 +51,15 @@ export default function OrnamentPickDock({ kind, shape, onShape, colorId, onPick
       <span className="mx-1.5 hidden h-7 w-px bg-glass-strong min-[960px]:block" aria-hidden="true" />
 
       <div className="flex items-center justify-between gap-0.5 min-[960px]:justify-start" role="group" aria-label={`${noun} 색`}>
-        {ORNAMENT_OPTIONS.map((o) => {
+        {ornamentOptionsFor(kind).map((o) => {
           const selected = o.id === colorId;
           return (
             <button
               key={o.id}
               type="button"
               aria-pressed={selected}
-              aria-label={`${noun} 색: ${o.label}`}
-              title={o.label}
+              aria-label={`${noun} 색: ${ornamentOptionLabel(o, kind)}`}
+              title={ornamentOptionLabel(o, kind)}
               onClick={() => onPick(o.id)}
               className={`flex size-11 items-center justify-center rounded-full transition duration-200 ease-soft ${
                 selected ? "ring-2 ring-inset ring-accent" : "hover:bg-glass"
@@ -68,7 +68,7 @@ export default function OrnamentPickDock({ kind, shape, onShape, colorId, onPick
               <span
                 className="size-8 rounded-full border border-glass-border"
                 // 색 버튼은 3D 오너먼트의 실제 모습에 맞춘 색으로 보여 줍니다 (lib/theme.ts 의 ornamentSwatch, 이민정)
-                style={{ background: ornamentSwatch(o.color, true) }}
+                style={{ background: ornamentSwatch(o.color, true, kind) }}
               />
             </button>
           );

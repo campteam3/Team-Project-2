@@ -8,7 +8,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { OrnamentShape } from "@/lib/snowglobe";
-import { ornamentOptionIndex } from "@/lib/theme";
+import { BIRTHDAY_TOPPING_LOOKS, ornamentOptionIndex } from "@/lib/theme";
 import { applyNewYearLook, isNewYearShape } from "./NewYearOrnamentLook";
 
 export const ORNAMENT_URL = "/models/ornaments.glb";
@@ -111,7 +111,6 @@ const COOKIE_LOOKS: (CookieLook | undefined)[] = [
   { color: DEEP_RED, gold: "accent" }, // 짙은 빨강 본체에 금색 아이싱
 ];
 
-const RED_GOLD_OPTION = 2; // 고르는 색 가운데 "빨강과 금색"의 순서
 const SWIRL_COUNT = 5; // 비스듬한 줄무늬: 한 바퀴에 본체 색 줄 수
 const BAND_COUNT = 8; // 세로 띠: 한 바퀴에 띠 수
 const BAND_WIDTH = 0.6; // 세로 띠가 차지하는 비율 (나머지는 흰 바탕)
@@ -262,6 +261,31 @@ function makeGold(material: THREE.MeshStandardMaterial, highlight: boolean) {
   material.customProgramCacheKey = () => "gold-glitter";
 }
 
+// 생일 사탕 · 별 젤리는 투명하게 그립니다 (이민정). 모델(scripts/blender/birthday_candy.py · birthday_jelly.py)의 재질이
+// 이미 빛이 비치는 재질(transmission)이라 그 값을 쓰고, 고른 색이 속까지 물든 것처럼 보이게 합니다.
+// 젤리 속의 반짝이 가루는 따로 된 부분(Orn_Metal_Jelly)이라 고른 색과 상관없이 은빛 그대로입니다.
+const CLEAR_SHAPES: OrnamentShape[] = ["candy", "jelly"];
+function makeClearCandy(material: THREE.MeshStandardMaterial, body: THREE.Color, jelly: boolean, highlight: boolean) {
+  const clear = material as THREE.MeshPhysicalMaterial;
+  if (!clear.isMeshPhysicalMaterial) return;
+  clear.metalness = 0;
+  clear.roughness = jelly ? 0.08 : 0.04;
+  // 완전히 투명하면 뒤의 하늘색이 비쳐 고른 색이 탁해지므로, 제 색이 조금 남게 (사탕은 더)
+  clear.transmission = jelly ? 0.7 : 0.55; // 너무 비치면 색이 옅어져 케이크 위에서 눈에 덜 띕니다
+  // 빛이 꺾이는 정도: 젤리는 약하게 (세게 꺾으면 속의 반짝이 가루가 크게 일그러져 얼룩처럼 보임)
+  clear.ior = jelly ? 1.2 : 1.45;
+  clear.thickness = jelly ? 0.12 : 0.8; // 속을 지나는 빛의 거리 (모델 크기 기준)
+  // 속까지 고른 색으로 물들게: 겉색은 밝게, 속을 지날수록 고른 색이 짙어집니다
+  clear.color.copy(body).lerp(new THREE.Color("#ffffff"), 0.15);
+  clear.attenuationColor.copy(body);
+  clear.attenuationDistance = jelly ? 1.8 : 1.6; // 클수록 속이 연하게 물듭니다
+  clear.clearcoat = 1;
+  clear.clearcoatRoughness = 0.03;
+  // 어두운 배경에서도 색이 죽지 않게 은은하게
+  clear.emissive.copy(body);
+  clear.emissiveIntensity = highlight ? 0.35 : 0.12;
+}
+
 // 오너먼트 하나의 재질(본체 · 무늬)을 만듭니다. 화면에서 사라지면 정리합니다.
 export function useOrnamentMaterials(parts: TemplatePart[], color: string, metallic: boolean, highlight: boolean) {
   const materials = useMemo(() => {
@@ -272,14 +296,17 @@ export function useOrnamentMaterials(parts: TemplatePart[], color: string, metal
     const mainPart = parts.find((part) => part.role === "main");
     const option = ornamentOptionIndex(color);
     // 생일 토핑(머랭 키스 · 사탕 구슬 · 젤리 별)은 본체 하나뿐이라 무늬 부분이 없습니다. 빨강 + 금색을 고르면 볼처럼 줄무늬를 색으로 입힙니다 (차명근)
-    const striped = !!mainPart && BIRTHDAY_SHAPES.includes(mainPart.shape) && option === RED_GOLD_OPTION;
-    const look = mainPart?.shape === "ball" ? BALL_LOOKS[option] : striped ? BALL_LOOKS[RED_GOLD_OPTION] : undefined;
+    // 생일 토핑은 크리스마스 색 대신 빈티지 케이크와 어울리는 디저트 색으로 (lib/theme.ts 의 BIRTHDAY_TOPPING_LOOKS, 이민정)
+    // 줄무늬 색은 금속 없이 두 색 줄무늬입니다
+    const topping = mainPart && BIRTHDAY_SHAPES.includes(mainPart.shape) ? BIRTHDAY_TOPPING_LOOKS[option] : undefined;
+    const toppingStripe: BallLook | undefined = topping?.stripe ? { pattern: "swirl", color: topping.color, second: topping.stripe } : undefined;
+    const look = mainPart?.shape === "ball" ? BALL_LOOKS[option] : toppingStripe;
     // 볼이 아닌 모양은 금색과 빨강 + 금색만 따로 정합니다 (COOKIE_LOOKS)
-    const cookie = mainPart && mainPart.shape !== "ball" ? COOKIE_LOOKS[option] : undefined;
+    const cookie = mainPart && mainPart.shape !== "ball" && !topping ? COOKIE_LOOKS[option] : undefined;
     // 새해 오너먼트(복주머니 · 방패연 · 노리개)는 천 · 한지 · 실의 질감을 입힙니다. 금색도 금속이 아니라 금색 천 · 종이로 그립니다
     const mainShape = mainPart?.shape;
     const newYear = isNewYearShape(mainShape) ? mainShape : undefined;
-    const fixed = look?.color ?? cookie?.color;
+    const fixed = look?.color ?? cookie?.color ?? topping?.color;
     const body = fixed ? new THREE.Color(fixed) : pastel(color);
     if (main) {
       main.color.copy(body);
@@ -300,6 +327,8 @@ export function useOrnamentMaterials(parts: TemplatePart[], color: string, metal
         main.emissiveIntensity = 0.55;
       }
       if (cookie?.gold === "body" && !newYear) makeGold(main, highlight);
+      // 생일 사탕 · 별 젤리: 빛이 비쳐 들어가는 투명한 사탕 · 젤리 (이민정)
+      if (mainShape && CLEAR_SHAPES.includes(mainShape) && !look?.gold) makeClearCandy(main, body, mainShape === "jelly", highlight);
       if (newYear && mainPart) applyNewYearLook(main, newYear, "main", mainPart.origin);
       // 볼에는 무늬를 입힙니다
       if (look && mainPart) {

@@ -125,7 +125,7 @@ const NEWYEAR_PARTS: ThemePartInfo[] = [
   THEME_PARTS.find((p) => p.key === "base")!,
 ];
 
-// 생일 스노우볼의 꾸미기: 케이크 색, 소품, 받침대 색을 고릅니다. (김미영 · 소품: 이민정)
+// 생일 스노우볼의 꾸미기: 케이크 색, 소품, 컨페티 색, 받침대 색을 고릅니다. (김미영 · 소품 · 컨페티: 이민정)
 // 케이크 색은 트리 자리("tree")에 저장합니다. 케이크 색마다 아이싱 · 풍선 색이 함께 바뀝니다 (아래 BIRTHDAY_CAKES).
 // 소품은 꽃 풍선(왼쪽) · 하트 풍선(오른쪽) · 선물 상자(케이크 둘레)를 저마다 켜고 끕니다. 크리스마스와 같은 소품 값("prop")에 저장합니다.
 // 받침대는 모델 원래 색인 연보라가 기본이고, 나머지는 크리스마스 받침대와 같은 색입니다.
@@ -134,11 +134,12 @@ const BIRTHDAY_PARTS: ThemePartInfo[] = [
     key: "tree",
     label: "케이크",
     options: [
-      { id: "white", label: "화이트", color: "#F7ECDB" },
-      { id: "pink", label: "핑크", color: "#F7C1D2" },
-      { id: "sky", label: "하늘", color: "#B9D8F4" },
-      { id: "green", label: "초록", color: "#C4E6C5" },
-      { id: "brown", label: "초코", color: "#9A6747" },
+      // 빈티지 케이크 톤 (이민정): 채도를 낮춘 차분한 색. id 는 DB 에 저장된 값이라 그대로 둡니다
+      { id: "white", label: "바닐라", color: "#F4EADB" },
+      { id: "pink", label: "로즈", color: "#EFC6C7" },
+      { id: "sky", label: "파우더 블루", color: "#C9D9E8" },
+      { id: "green", label: "민트", color: "#B3DCD1" },
+      { id: "brown", label: "모카", color: "#C4A188" },
     ],
   },
   {
@@ -151,20 +152,48 @@ const BIRTHDAY_PARTS: ThemePartInfo[] = [
     ],
   },
   {
+    // 컨페티 색 조합 (이민정). 크리스마스의 눈 색깔과 같은 자리("snow")에 저장합니다. 조각마다의 색은 components/stage/Confetti.tsx 의 PALETTES
+    key: "snow",
+    label: "컨페티",
+    options: [
+      { id: "white", label: "파스텔", color: "#DCC2EA" },
+      { id: "gold", label: "샴페인 골드", color: "#EFCB7F" },
+      { id: "blue", label: "민트 블루", color: "#A7D9D0" },
+    ],
+  },
+  {
     key: "base",
     label: "받침대",
-    options: [{ id: "lavender", label: "연보라", color: "#A9B7EE" }, ...THEME_PARTS.find((p) => p.key === "base")!.options],
+    // 빈티지 케이크와 어울리는 차분한 색 (이민정, 2026-11-29). id 는 크리스마스 받침대와 같은 값을 써서, 예전에 저장한 받침대도 이 색으로 보입니다
+    options: [
+      { id: "lavender", label: "라벤더", color: "#A9B7EE" },
+      { id: "white", label: "아이보리", color: "#F3EBDD" },
+      { id: "pink", label: "로즈", color: "#E7B5BC" },
+      { id: "red", label: "체리", color: "#C9636F" },
+      { id: "green", label: "민트", color: "#A6D4C7" },
+      { id: "night", label: "파우더 블루", color: "#A9C1DD" },
+      { id: "wood", label: "버터", color: "#EED7A1" }, // 파우더 블루 케이크의 버터 크림과 같은 계열
+    ],
   },
 ];
 
-// 생일 케이크 색마다의 짝: 케이크 몸통(body) · 흘러내린 아이싱과 조개 크림(icing) · 색이 바뀌는 풍선 두 개(balloons, 밝은 톤 · 진한 톤).
+// 생일 케이크 색마다의 짝: 케이크 몸통(body) · 흘러내린 아이싱과 조개 크림(icing) · 리본(ribbon) · 풍선(balloons).
 // 풍선 색이 없으면 모델 원래 색(분홍)입니다. 은색 · 흰색 풍선은 어느 케이크에서나 같습니다. (김미영이 정한 짝, 2026-11-27)
-export const BIRTHDAY_CAKES: Record<string, { body: string; icing: string; balloons?: [string, string] }> = {
-  white: { body: "#F7ECDB", icing: "#F2CF8E" },
-  pink: { body: "#F7C1D2", icing: "#EC7FA5", balloons: ["#E5524D", "#C8363D"] },
-  sky: { body: "#B9D8F4", icing: "#6EA6E2", balloons: ["#9CCBF3", "#6EA6E2"] },
-  green: { body: "#C4E6C5", icing: "#78C486", balloons: ["#E5524D", "#C8363D"] },
-  brown: { body: "#9A6747", icing: "#5B3524" },
+// 빈티지 케이크 색 조합 (이민정, 2026-11-29): 몸통과 아이싱 · 조개 크림이 꼭 같은 계열일 필요는 없이, 빈티지 케이크처럼 두 색을 섞습니다
+// (예: 민트 몸통에 분홍 크림). 리본(ribbon)과 풍선 전체(balloons: 꽃 풍선 · 하트 풍선)도 케이크마다 어울리는 색 조합으로 바뀝니다.
+// 풍선은 색만 바뀌고 재질은 그대로입니다: 은박(silver) · 홀로그램 은박(rainbow, 보는 각도에 따라 색이 도는 막은 그대로) · 펄(pearl 흰 펄, pink 색 펄) · 꽃 가운데 공(center).
+export type BalloonColors = { silver: string; rainbow: string; pearl: string; pink: string; center: string };
+export const BIRTHDAY_CAKES: Record<string, { body: string; icing: string; ribbon: string; balloons: BalloonColors }> = {
+  // 바닐라 + 버터 크림, 분홍 리본 · 샴페인 은박과 분홍 펄
+  white: { body: "#F4EADB", icing: "#E7C796", ribbon: "#E3A6B4", balloons: { silver: "#F3E6CC", rainbow: "#F5D3DE", pearl: "#FFF8EE", pink: "#F2BFCB", center: "#E6B567" } },
+  // 로즈 + 흰 크림, 짙은 로즈 리본 · 로즈골드 은박과 로즈 펄
+  pink: { body: "#EFC6C7", icing: "#FBF2E8", ribbon: "#C98691", balloons: { silver: "#F6DEDF", rainbow: "#F0C6D4", pearl: "#FFF4F1", pink: "#E3A0AB", center: "#F0D3A0" } },
+  // 파우더 블루 + 버터 옐로 크림 · 하늘빛 은박과 버터 옐로 펄
+  sky: { body: "#C9D9E8", icing: "#F2DBA8", ribbon: "#EFC27A", balloons: { silver: "#E3ECF7", rainbow: "#C8D8F3", pearl: "#FFFBF1", pink: "#F3DCA6", center: "#EDBE72" } },
+  // 민트 + 분홍 크림, 흰 리본 · 민트 은박과 분홍 펄
+  green: { body: "#B3DCD1", icing: "#EBA4B0", ribbon: "#F4F0EA", balloons: { silver: "#DDF1EB", rainbow: "#BDE5DA", pearl: "#FFF7F8", pink: "#EFAEBA", center: "#E99AA8" } },
+  // 모카 + 크림, 분홍 리본 · 샴페인 은박과 라테 펄
+  brown: { body: "#C4A188", icing: "#F5E8D6", ribbon: "#E8B3B9", balloons: { silver: "#EFDFCC", rainbow: "#EACDC4", pearl: "#FBF1E4", pink: "#E3B0B5", center: "#C69479" } },
 };
 export const birthdayCake = (theme: GlobeTheme) => BIRTHDAY_CAKES[theme.tree] ?? BIRTHDAY_CAKES.white;
 
@@ -287,6 +316,27 @@ export function ornamentOptionIndex(color: string): number {
   return best;
 }
 
+// 생일 케이크 토핑(크림 · 사탕 · 별 젤리)의 색 (이민정). 고르는 것은 같은 6가지 선택지(저장 값은 ORNAMENT_OPTIONS 그대로)이고,
+// 생일 토핑일 때만 크리스마스 색 대신 빈티지 케이크와 어울리는 차분한 디저트 색으로 그립니다. stripe 가 있으면 두 색 줄무늬입니다.
+// 케이크 색 조합(BIRTHDAY_CAKES)에 쓰인 색과 같은 계열로 맞췄습니다: 분홍 크림 · 흰 크림 · 버터 옐로 · 민트, 그리고 풍선과 어울리는 라벤더 (이민정, 2026-11-29)
+// 어느 케이크에 올려도 한 가지는 케이크와 같은 계열, 나머지는 어울리는 포인트 색이 됩니다.
+export const BIRTHDAY_TOPPING_LOOKS: { label: string; color: string; stripe?: string }[] = [
+  { label: "딸기", color: "#E8879A" },
+  { label: "바닐라", color: "#F4E1BA" },
+  { label: "체리", color: "#D9848F" }, // 생일에서는 고르는 버튼에서 빠지는 자리 (예전 줄무늬, BIRTHDAY_HIDDEN_OPTION)
+  { label: "레몬", color: "#EEC254" },
+  { label: "민트", color: "#73C2AC" },
+  { label: "라벤더", color: "#B49BDD" }, // 풍선의 홀로그램 은박과 어울리는 연보라
+];
+// 생일 토핑 고르기에서 빼는 선택지 (크리스마스의 "빨강과 금색" 자리 = 줄무늬). 예전에 이 색으로 단 토핑은 체리색으로 보입니다
+export const BIRTHDAY_HIDDEN_OPTION = "snow";
+// 그 주제에서 고를 수 있는 색 선택지
+export const ornamentOptionsFor = (kind?: GlobeKind) => (kind === "birthday" ? ORNAMENT_OPTIONS.filter((o) => o.id !== BIRTHDAY_HIDDEN_OPTION) : ORNAMENT_OPTIONS);
+
+// 색 선택지의 이름 (생일은 토핑 색 이름)
+export const ornamentOptionLabel = (option: ThemeOption, kind?: GlobeKind) =>
+  kind === "birthday" ? (BIRTHDAY_TOPPING_LOOKS[ORNAMENT_OPTIONS.indexOf(option)]?.label ?? option.label) : option.label;
+
 // 색 버튼 · 메시지 카드의 색 점에 보여 줄 색. 3D 오너먼트의 모습에 맞춥니다 (비어 있으면 저장된 색 그대로)
 const ORNAMENT_SWATCHES: (string | [string, string] | undefined)[] = [
   undefined, // 빨강
@@ -295,9 +345,10 @@ const ORNAMENT_SWATCHES: (string | [string, string] | undefined)[] = [
   "#7FA8F0", // 파랑
 ];
 
-// 색 버튼 · 색 점의 CSS 배경. shine: 왼쪽 위에 흰 빛을 얹습니다 (색 버튼)
-export function ornamentSwatch(color: string, shine = false): string {
-  const look = ORNAMENT_SWATCHES[ornamentOptionIndex(color)];
+// 색 버튼 · 색 점의 CSS 배경. shine: 왼쪽 위에 흰 빛을 얹습니다 (색 버튼). kind 가 생일이면 토핑 색으로
+export function ornamentSwatch(color: string, shine = false, kind?: GlobeKind): string {
+  const topping = kind === "birthday" ? BIRTHDAY_TOPPING_LOOKS[ornamentOptionIndex(color)] : undefined;
+  const look = topping ? (topping.stripe ? ([topping.color, topping.stripe] as [string, string]) : topping.color) : ORNAMENT_SWATCHES[ornamentOptionIndex(color)];
   const base = Array.isArray(look)
     ? `repeating-linear-gradient(135deg, ${look[0]} 0 14%, ${look[1]} 14% 28%)`
     : (look ?? color);
