@@ -738,6 +738,22 @@ function recolorPlain(material: THREE.MeshStandardMaterial, color: string) {
   material.emissive.set("#000000");
 }
 
+// 생일 받침대에 꾸미기 색 입히기 (김미영).
+// 남색 · 초록 · 검정 · 나무 같은 어두운 색은 밝은 낮 조명의 주변 반사(희뿌연 윤)에 묻혀 모두 비슷한 탁한 보랏빛으로 보였습니다.
+// 어두운 색일수록 윤과 주변 반사를 줄이고 제 색으로 은은하게 빛나게 해서, 고르기 버튼의 색과 같은 색으로 보이게 합니다. 밝은 색은 전과 같습니다.
+function recolorStand(material: THREE.MeshStandardMaterial, color: string) {
+  const tint = new THREE.Color(color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  tint.getHSL(hsl);
+  const dark = THREE.MathUtils.clamp((0.5 - hsl.l) / 0.35, 0, 1); // 0: 밝은 색, 1: 아주 어두운 색
+  material.color.set(color);
+  material.emissive.set(color);
+  material.emissiveIntensity = dark * STAND_DARK.glow;
+  material.envMapIntensity = THREE.MathUtils.lerp(0.55, STAND_DARK.env, dark);
+  if (material instanceof THREE.MeshPhysicalMaterial) material.clearcoat = THREE.MathUtils.lerp(0.6, STAND_DARK.coat, dark);
+}
+const STAND_DARK = { glow: 0.6, env: 0.12, coat: 0.1 };
+
 // 재질 이름별로 웹에서 다듬는 값. Blender 에서 넘어온 색 위에 덧입힙니다.
 const MATERIAL_TUNES: Record<string, Tune> = {
   // 트리: 매끈하고 아주 약하게 윤이 나는 부드러운 클레이
@@ -1622,7 +1638,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
         // 생일 스노우볼: 케이크 색(treeColor) · 아이싱 색(trunkColor) · 받침대 색 · 풍선 색
         if (name === CAKE_MATERIAL && treeColor) recolorPlain(next, treeColor);
         if (name === ICING_MATERIAL && trunkColor) recolorPlain(next, trunkColor);
-        if (name === STAND_MATERIAL && baseColor) recolorPlain(next, baseColor);
+        if (name === STAND_MATERIAL && baseColor) recolorStand(next, baseColor);
         const balloon = BALLOON_MATERIALS.indexOf(name);
         if (balloon >= 0 && balloonColors) makeVivid(next, balloonColors[balloon], 0.3);
         tuned.set(name, next);

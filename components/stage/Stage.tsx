@@ -10,7 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { Ornament } from "@/lib/api";
-import type { GlobeKind, GlobeTheme } from "@/lib/theme";
+import { KIND_EDGE, type GlobeKind, type GlobeTheme } from "@/lib/theme";
 import { isBgmOn, isBgmOnServer, setBgmKind, subscribeBgm, toggleBgm } from "@/lib/bgm";
 import { saveGlobeImage } from "@/lib/save-image";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -65,7 +65,7 @@ const NO_KEYBOARD_KEY = "snowglobe:no-keyboard";
 let keyboardClear = 0;
 
 const HINT_PILL =
-  "max-w-full rounded-full bg-night-900/75 px-4 py-1.5 text-center text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm";
+  "max-w-full rounded-full bg-hint px-4 py-1.5 text-center text-[15px] font-medium text-ink shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm";
 
 type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
 
@@ -161,6 +161,23 @@ export default function Stage(props: StageProps) {
   const bgmKind = theme.kind ?? "christmas";
   const shakeButton = SHAKE_BUTTON[bgmKind];
   useEffect(() => setBgmKind(bgmKind), [bgmKind]);
+  // 화면 밖(아이폰 상태 표시줄 · 주소창 뒤)의 색을 이 주제의 배경 그림 가장자리 색으로 맞춥니다 (김미영).
+  // 크리스마스 색으로 고정돼 있어, 새해 · 생일에서는 위아래에 남색 띠가 보였습니다. 값은 lib/theme.ts 의 KIND_EDGE.
+  useLayoutEffect(() => {
+    const edge = KIND_EDGE[bgmKind];
+    const top = edge.top;
+    const root = document.documentElement;
+    root.style.setProperty("--color-night-sky-top", top);
+    root.style.setProperty("--color-night-sky", edge.bottom);
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const before = meta?.content;
+    if (meta) meta.content = top;
+    return () => {
+      root.style.removeProperty("--color-night-sky-top");
+      root.style.removeProperty("--color-night-sky");
+      if (meta && before) meta.content = before;
+    };
+  }, [bgmKind]);
   const [saving, setSaving] = useState(false); // 이미지를 만드는 중인지
   const [savedUrl, setSavedUrl] = useState(""); // 화면에 띄울 저장용 이미지 (공유 창을 열 수 없는 휴대폰 브라우저에서만)
   const closeSaved = useCallback(() => setSavedUrl(""), []);
@@ -541,7 +558,7 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
   const pillFade = `transition-opacity duration-400 ${quiet && !notice ? "opacity-0" : "opacity-100"}`;
 
   return (
-    <main ref={mainEl} data-kb={keyboard ? "" : undefined} className="relative h-dvh w-full overflow-hidden">
+    <main ref={mainEl} data-kb={keyboard ? "" : undefined} data-kind={bgmKind} className="relative h-dvh w-full overflow-hidden">
       {/* 화면에 고정된 기준점 (키보드에 밀린 정도를 잴 때 씁니다) */}
       <div ref={fixedEl} className="pointer-events-none fixed left-0 top-0 size-0" aria-hidden="true" />
       {/* 뒤: 3D 무대 + 무대를 따라다니는 명판 · 말풍선. 키보드에 밀려 올라간 만큼 내려 제자리에 보이게 합니다 */}
@@ -604,7 +621,7 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
 
       {/* 명판 글자 · 입력칸: 3D 받침대 명판 위치를 따라갑니다 */}
       {plateContent && webgl && !scene && (
-        <div ref={plateEl} className={`absolute left-0 top-0 z-[5] opacity-0 will-change-transform ${engraved ? "invisible" : ""}`}>
+        <div ref={plateEl} className={`on-plate absolute left-0 top-0 z-[5] opacity-0 will-change-transform ${engraved ? "invisible" : ""}`}>
           {plateContent}
         </div>
       )}
@@ -632,8 +649,11 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
         ))}
       </div>
 
-      {/* 생일 스노우볼은 배경이 밝은 하늘이라, 흰 제목과 위쪽 버튼이 읽히도록 위쪽에만 옅은 그늘을 깝니다 (김미영) */}
-      {theme.kind === "birthday" && !photo && <div className="pointer-events-none absolute inset-x-0 top-0 z-[7] h-48 bg-gradient-to-b from-[#34447c]/65 via-[#34447c]/25 to-transparent" aria-hidden="true" />}
+      {/* 화면 위 · 아래 끝을 화면 밖 띠(아이폰 상태 표시줄 · 주소창 뒤)의 색으로 서서히 물들입니다 (김미영).
+          아이폰은 그 띠에 한 가지 색만 칠해서, 색을 맞춰도 풍선 · 나뭇가지처럼 그림이 있는 곳에서는 경계가 띠처럼 보였습니다.
+          휴대폰에서만 보이고, 저장하는 이미지에는 담기지 않습니다. 색은 위의 --color-night-sky-top · --color-night-sky */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[7] h-16 bg-gradient-to-b from-night-sky-top to-transparent sm:hidden" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[7] h-20 bg-gradient-to-t from-night-sky to-transparent sm:hidden" aria-hidden="true" />
 
       {/* 앞: UI */}
       {/* 사진 찍기 화면에서는 통째로 숨깁니다 (자리는 그대로 남겨, 닫으면 스노우볼이 제자리로 돌아옵니다) */}
@@ -670,7 +690,7 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
           {subtitle && (
             // 부제 뒤에 양옆이 반원인 회색 반투명 띠를 깝니다. 생일(밝은 하늘) 같은 밝은 배경에서도 읽히게, 모든 화면에 똑같이 (차명근)
             <p className={`mt-2 whitespace-pre-line text-pretty text-ink-sub ${display ? "text-[15px] sm:mt-3.5 sm:text-[17px]" : "text-[15px]"}`}>
-              <span className="inline-block rounded-full bg-[#2b2f3a]/60 px-4 py-1 backdrop-blur-sm">{subtitle}</span>
+              <span className="inline-block rounded-full bg-pill px-4 py-1 backdrop-blur-sm">{subtitle}</span>
             </p>
           )}
         </header>

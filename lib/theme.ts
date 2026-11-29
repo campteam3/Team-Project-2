@@ -21,6 +21,17 @@ export const toKind = (value: unknown): GlobeKind => ((GLOBE_KINDS as readonly u
 
 export type GlobeTheme = Record<ThemePart, string> & { kind: GlobeKind };
 
+// 주제별 배경 그림(휴대폰용)의 위 · 아래 가장자리 색 (김미영).
+// 아이폰 사파리 · 카카오톡은 상태 표시줄과 주소창 뒤에 페이지 바탕색을 보여 주는데, 이 색이 그림과 다르면 위아래에 띠처럼 보입니다.
+// Stage 가 화면의 주제에 맞춰 이 값을 --color-night-sky-top · --color-night-sky 와 theme-color 에 넣습니다 (이슈 #50 의 값을 주제마다 따로).
+// 그림을 바꾸면 그 그림의 맨 위 · 맨 아래 줄의 평균 색으로 다시 맞춥니다. 크리스마스 값은 globals.css 의 기본값과 같습니다.
+// 아이폰(iOS 26)은 이 띠에 페이지를 그려 주지 않고 한 가지 색만 칠하므로, Stage 가 그림의 위 · 아래 끝을 이 색으로 서서히 물들여 경계가 보이지 않게 합니다.
+export const KIND_EDGE: Record<GlobeKind, { top: string; bottom: string }> = {
+  christmas: { top: "#020d28", bottom: "#393e70" },
+  newyear: { top: "#121743", bottom: "#31232f" },
+  birthday: { top: "#8ab9e6", bottom: "#e5d5cd" },
+};
+
 // 친구가 스노우볼에 다는 것을 부르는 말 (이민정). 크리스마스는 "오너먼트", 생일 · 새해는 "장식"입니다
 // (생일은 케이크 토핑, 새해는 복주머니 · 방패연 · 노리개라 오너먼트가 아님). 주제를 모르면 "오너먼트"입니다.
 // 받침이 달라 조사도 달라지므로(오너먼트를 · 장식을), 조사를 붙인 꼴을 함께 줍니다: noun 그대로, obj ~을/를, subj ~이/가, by ~(으)로

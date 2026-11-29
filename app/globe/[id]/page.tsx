@@ -6,7 +6,7 @@ import ModelPreload from "@/components/ModelPreload";
 import GlobeStatus from "@/components/stage/GlobeStatus";
 import { getGlobe } from "@/lib/api";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
-import { itemWord, toKind, type GlobeKind } from "@/lib/theme";
+import { itemWord, KIND_EDGE, toKind, type GlobeKind } from "@/lib/theme";
 
 // 주소의 닉네임 (풀 수 없는 주소면 그대로, 20자까지)
 function nicknameOf(id: string) {
@@ -81,10 +81,12 @@ async function GlobeModelPreload({ params }: { params: PageProps<"/globe/[id]">[
   // 로딩 화면의 배경 그림도 이 주제에 맞춥니다. 화면 코드는 데이터를 받기 전이라 주제를 모르므로, 서버가 먼저 알려 줍니다
   // (app/globals.css 의 .stage-backdrop 이 이 값을 읽습니다. 이민정)
   const picture = BACKDROP_PICTURE[kind];
+  const edge = KIND_EDGE[kind];
   return (
     <>
       <ModelPreload kind={kind} />
-      <style>{`:root{--stage-web:url("/backgrounds/${picture}-web.webp");--stage-mobile:url("/backgrounds/${picture}-mobile.webp")}`}</style>
+      {/* 화면 밖(상태 표시줄 · 주소창 뒤)의 색도 처음부터 이 주제의 그림 가장자리 색으로 (김미영, lib/theme.ts 의 KIND_EDGE) */}
+      <style>{`:root{--stage-web:url("/backgrounds/${picture}-web.webp");--stage-mobile:url("/backgrounds/${picture}-mobile.webp");--color-night-sky-top:${edge.top};--color-night-sky:${edge.bottom}}`}</style>
     </>
   );
 }
