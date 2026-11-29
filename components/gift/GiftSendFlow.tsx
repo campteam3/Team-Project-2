@@ -161,7 +161,7 @@ export default function GiftSendFlow() {
       }
     >
       <div key={step} className="flex w-full animate-rise justify-center">
-        <ShareDock url={url} title={`${sentBy}님이 기념 메시지를 보냈어요`} onNotice={say} share={{ ...SHARE_TEXT, description: `눌러서 ${item.obj} 열어 보세요.` }} onShared={() => setShared(true)} />
+        <ShareDock url={url} title={`${sentBy}님이 기념 메시지를 보냈어요`} onNotice={say} share={{ ...SHARE_TEXT, description: `눌러서 ${item.obj} 열어 보세요.` }} kind={kind} onShared={() => setShared(true)} />
       </div>
     </Stage>
   );

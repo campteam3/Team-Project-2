@@ -28,8 +28,8 @@ function globeShareText(kind?: GlobeKind): ShareText {
   return { description: `스노우볼에 마음을 담은 ${item.obj} 달아 주세요.`, button: `${item.noun} 달러 가기`, text: `내 스노우볼에 ${item.obj} 달아 줘!` };
 }
 
-async function shareToKakao(url: string, title: string, share?: ShareText): Promise<boolean> {
-  if (await shareKakao(url, title, share)) return true;
+async function shareToKakao(url: string, title: string, share?: ShareText, kind?: GlobeKind): Promise<boolean> {
+  if (await shareKakao(url, title, { ...share, kind })) return true;
   if (typeof navigator !== "undefined" && "share" in navigator) {
     try {
       await navigator.share({ title, text: share?.text ?? "내 스노우볼에 오너먼트를 달아 줘!", url });
@@ -68,7 +68,7 @@ export default function ShareDock({
   title: string;
   onNotice: (message: string) => void;
   share?: ShareText;
-  kind?: GlobeKind; // 공유하는 스노우볼의 주제 (share 를 주지 않았을 때 글자를 정합니다)
+  kind?: GlobeKind; // 공유하는 스노우볼의 주제 (share 를 주지 않았을 때 글자를 정하고, 카카오톡 카드 그림을 그 주제로 고릅니다)
   onShared?: () => void; // 링크 복사나 카카오톡 보내기를 누른 뒤에 부릅니다 (기념 메시지 완료 화면에서 다음 할 일을 강조할 때)
 }) {
 
@@ -96,7 +96,7 @@ export default function ShareDock({
   };
 
   const onKakao = async () => {
-    if (!(await shareToKakao(url, title, share))) {
+    if (!(await shareToKakao(url, title, share, kind))) {
       if (await copyText(url)) show("링크를 복사했어요. 카카오톡에 붙여 넣어 주세요");
       else showLinkToCopy(url);
     }
