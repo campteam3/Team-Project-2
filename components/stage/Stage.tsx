@@ -639,9 +639,10 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
         </div>
       )}
 
-      {/* 명판 글자 · 입력칸: 3D 받침대 명판 위치를 따라갑니다 */}
+      {/* 명판 글자 · 입력칸: 3D 받침대 명판 위치를 따라갑니다.
+          명판이 입력칸일 때(닉네임 적기)는 아래쪽 입력 묶음보다 위에 둡니다. 큰 글자 · 짧은 화면에서 겹쳐도 명판을 누를 수 있게 (차명근) */}
       {plateContent && webgl && !scene && (
-        <div ref={plateEl} className={`on-plate absolute left-0 top-0 z-[5] opacity-0 will-change-transform ${engraved ? "invisible" : ""}`}>
+        <div ref={plateEl} className={`on-plate absolute left-0 top-0 ${plate ? "z-[11]" : "z-[5]"} opacity-0 will-change-transform ${engraved ? "invisible" : ""}`}>
           {plateContent}
         </div>
       )}
