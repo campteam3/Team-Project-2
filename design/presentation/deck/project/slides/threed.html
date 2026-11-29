@@ -1,0 +1,15 @@
+<section id="threed" class="foot tight">
+<p class="eyebrow">3D · 예쁘면서 느려지지 않게</p>
+<h2>모델 변경으로 용량 · 품질 · 속도의 균형 찾기</h2>
+<div class="row" style="margin-top:32px; align-items:flex-start; gap:48px;">
+<div class="col" style="flex:none;"><img src="/_blob/0a33e6c193bb79959a1cf2d2f3cbf4c0" alt="Blender에서 MCP for Blender 패널이 연결된 채 새해 스노우볼 모델을 연 화면" style="width:740px; height:506px; object-fit:contain; border-radius:20px; border:2px solid var(--line);"><p class="cap">Blender 원본에서 고치고 웹용으로 내보내기</p></div>
+<div class="stack" style="gap:14px;">
+<div class="card in" style="--i:0;"><p class="k">눈송이 · 입체 조각 대신 그리는 방식만 바꿈</p><p class="label">얇은 결정 판이 뒤집히며 반짝, 앞은 크고 흐리게<br>640개 그대로 → <b>로딩 453 → 422ms, 초당 60장</b></p></div>
+<div class="card in" style="--i:1;"><p class="k">전구 419개 · 자리를 미리 계산해 저장</p><p class="label">열 때마다 트리 꼭짓점 2만 8천 개를 훑던 계산(PC 5.6초)을<br>10KB 파일로 → <b>모습 그대로, 계산 0초</b></p></div>
+<div class="card in" style="--i:2;"><p class="k">본체 모델 · 삼각형 23만 개를 압축</p><p class="label">meshopt 압축을 build에 넣어 <b>4.2MB → 0.9MB</b> <br>(전송 2.5MB → 0.35MB) · 눈으로는 차이 없음</p></div>
+<div class="card in" style="--i:3;"><p class="k">소품 · 배경 · 나눠서 가볍게</p><p class="label">새 소품은 면 수를 절반으로 줄여 따로(135KB), 고를 때만 받음<br>3D 배경 대신 그림(56KB)</p></div>
+</div>
+</div>
+<p class="pagenum"><span>담당 이민정 · 위임 로그 11/25 ~ 11/27</span><span>7</span></p>
+<aside>(이민정 · 1분) 3D는 예쁘게 만들수록 무거워져서, 모델과 그리는 방식을 바꿔 용량 · 품질 · 속도 사이의 균형을 찾았습니다. 눈송이는 진짜 입체 조각으로 바꾸면 휴대폰에서 느려질 수 있어서, 개수는 640개 그대로 두고 그리는 방식만 바꿔 얇은 결정 판이 뒤집히며 반짝이게 했습니다. 로딩은 453에서 422ms로 오히려 줄었고 초당 60장을 유지했습니다. 트리 전구 419개는 화면을 열 때마다 트리 꼭짓점 2만 8천 개를 훑어 자리를 찾느라 PC에서도 5.6초가 걸렸는데, 그 결과를 미리 계산해 10KB 파일로 저장해 모습은 그대로 두고 계산을 없앴습니다. 삼각형 23만 개짜리 본체 모델은 build 때 자동으로 압축해 4.2MB를 0.9MB로 줄였고, 새 소품은 면 수를 절반으로 줄여 따로 두고 고를 때만 받게 했습니다. 배경도 3D 대신 그림으로 바꿔 가볍게 했습니다.</aside>
+</section>
