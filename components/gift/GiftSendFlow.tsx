@@ -154,7 +154,8 @@ export default function GiftSendFlow() {
             하나 더 보내기
           </button>
           {/* 링크를 보내기 전에는 글자 링크로 두고, 보낸 뒤에만 버튼 모양으로 강조합니다 (김미영) */}
-          <Link href={kind === "christmas" ? "/new" : `/new?kind=${kind}`} className={shared ? pillClass : linkClass}>
+          {/* 보낸 사람이 원하는 주제는 따로 있을 수 있어 첫 화면(주제 고르기)으로 보냅니다 (김미영 점검 7번, 차명근) */}
+          <Link href="/" className={shared ? pillClass : linkClass}>
             내 스노우볼도 만들기
           </Link>
         </div>

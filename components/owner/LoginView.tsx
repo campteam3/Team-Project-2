@@ -19,7 +19,7 @@ import { addGiftToGlobe, getGlobe, openAccount, openFailureMessage, type Account
 import { giftPath, IS_AIT } from "@/lib/ait";
 import { giftParam, withGift } from "@/lib/gift-link";
 import { globePath, saveOwnerToken } from "@/lib/owner-token";
-import { AVAILABLE_KINDS, DEFAULT_THEME, KIND_LABEL, parseTheme, toKind, type GlobeKind } from "@/lib/theme";
+import { AVAILABLE_KINDS, DEFAULT_THEME, defaultTheme, KIND_LABEL, parseTheme, toKind, type GlobeKind } from "@/lib/theme";
 import { globeName } from "@/components/friend/FriendFlow";
 import { FORM_ID } from "./NameplateForm";
 
@@ -185,11 +185,12 @@ export default function LoginView() {
 
   const shown = known && globe;
   const title = shown ? globeName(globe) : "내 스노우볼로 들어가기";
+  const newPath = knownKind && knownKind !== "christmas" ? `/new?kind=${knownKind}` : "/new";
   const subtitle = gift ? "ID와 비밀번호를 넣고, 받은 메시지를 달 스노우볼을 골라 주세요" : "만들 때 정한 ID와 비밀번호를 적어 주세요";
 
   return (
     <Stage
-      theme={shown ? parseTheme(globe.theme) : DEFAULT_THEME}
+      theme={shown ? parseTheme(globe.theme) : knownKind ? defaultTheme(knownKind) : DEFAULT_THEME}
       ornaments={shown ? globe.ornaments : undefined}
       title={title}
       subtitle={subtitle}
@@ -197,7 +198,8 @@ export default function LoginView() {
       lockFront
       layout={{ desktop: { centerFromTop: 0.4 }, mobile: { centerFromTop: 0.4 } }}
       below={
-        <Link href={gift ? withGift("/new", gift) : "/new"} className={linkClass}>
+        // 받은 기념 메시지의 주제(?kind=)로 왔으면 그 주제로 만들기를 시작합니다 (김미영 점검 4번, 차명근)
+        <Link href={gift ? withGift(newPath, gift) : newPath} className={linkClass}>
           아직 스노우볼이 없어요
         </Link>
       }
