@@ -9,6 +9,7 @@
 import { Button, IconButton } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { Icon } from "@/components/ui/Icons";
+import { IS_AIT } from "@/lib/ait";
 import { SHAPE_LABEL, shapesFor, type OrnamentShape } from "@/lib/snowglobe";
 import { itemWord, ORNAMENT_OPTIONS, ornamentSwatch, type GlobeKind } from "@/lib/theme";
 
@@ -26,7 +27,8 @@ export default function OrnamentPickDock({ kind, shape, onShape, colorId, onPick
   const { noun } = itemWord(kind); // 크리스마스는 "오너먼트", 생일 · 새해는 "장식"
   return (
     <Dock label={`${noun} 고르기`} className="max-[959px]:w-full max-[959px]:max-w-[440px] max-[959px]:flex-col max-[959px]:items-stretch max-[959px]:rounded-[28px]">
-      <IconButton icon="arrow-left" label="돌아가기" onClick={onBack} className="max-[959px]:hidden" />
+      {/* 앱인토스 번들: 토스 네비게이션 바의 뒤로 가기와 겹치지 않게 숨깁니다(검수 반려 사유). 토스 뒤로 가기가 같은 일을 합니다 (Stage 의 onBack) */}
+      {IS_AIT ? null : <IconButton icon="arrow-left" label="돌아가기" onClick={onBack} className="max-[959px]:hidden" />}
 
       <div className="flex items-center justify-between gap-1 min-[960px]:ml-1 min-[960px]:justify-start" role="group" aria-label={`${noun} 모양`}>
         {shapesFor(kind).map((s) => {
@@ -75,8 +77,8 @@ export default function OrnamentPickDock({ kind, shape, onShape, colorId, onPick
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-2 min-[960px]:ml-1">
-        <IconButton icon="arrow-left" label="돌아가기" onClick={onBack} className="min-[960px]:hidden" />
+      <div className={`flex items-center gap-2 min-[960px]:ml-1 ${IS_AIT ? "justify-end" : "justify-between"}`}>
+        {IS_AIT ? null : <IconButton icon="arrow-left" label="돌아가기" onClick={onBack} className="min-[960px]:hidden" />}
         <Button onClick={onNext}>다음</Button>
       </div>
     </Dock>
