@@ -9,6 +9,7 @@
 // 개발용: /globe/demo?preview=friend 이면 샘플 스노우볼을 친구 입장에서 봅니다(저장하지 않음).
 // 개발용: /globe/demo?kind=newyear 이면 샘플을 새해 스노우볼로 봅니다(오너먼트는 복주머니 · 방패연 · 노리개를 번갈아, 저장하지 않음, 차명근).
 // 개발용: /globe/demo?full=1 이면 샘플을 오너먼트 자리 수만큼 채워 "가득 찼어요" 화면을 봅니다(저장하지 않음, 김미영).
+//         친구 입장(&preview=friend)에 &next=1 을 더하면 "두 번째 스노우볼이 있을 때"의 가득 찬 화면을 봅니다.
 
 import { useSearchParams } from "next/navigation";
 import { useRouteId } from "@/lib/route-id";
@@ -142,7 +143,8 @@ export default function GlobeView() {
   const { globe, isOwner, token } = view;
 
   // 친구 화면 (10~13)
-  if (!isOwner) return <FriendFlow nickname={nickname} globe={globe} preview={previewFriend} onAdded={refresh} />;
+  // key: 가득 차서 같은 ID 의 다음 스노우볼로 넘어가면, 앞 스노우볼에서 단 장식 · 단계가 따라오지 않게 새로 시작합니다 (김미영)
+  if (!isOwner) return <FriendFlow key={`${globe.kind ?? ""}-${globe.slot ?? 1}`} nickname={nickname} globe={globe} preview={previewFriend} onAdded={refresh} />;
   // 주인 화면 (05~07) · 이민정 님 3D 장면을 그대로 씁니다 (김미영)
   return (
     <OwnerHome

@@ -11,13 +11,14 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Stage from "@/components/stage/Stage";
 import { useNotice } from "@/components/stage/useNotice";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { closeGlobe, deleteOrnament, type Globe } from "@/lib/api";
 import { showLinkToCopy } from "@/lib/copy";
 import { copyShareLink } from "@/lib/share-link";
 import { clearOwnerToken, globePath } from "@/lib/owner-token";
 import { globeShareUrl } from "@/lib/ait";
+import { findRoom, ordinal, type Room } from "@/lib/next-globe";
 import { giftResult } from "@/lib/gift-link";
 import { loadReadState, saveReadState, type ReadState } from "@/lib/read-state";
 import { MAX_ORNAMENTS } from "@/lib/snowglobe";
@@ -120,13 +121,29 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
     else showLinkToCopy(url);
   };
 
-  const full = total >= MAX_ORNAMENTS; // 자리가 모두 찼음. 하나를 지우면 다시 자리가 생깁니다
+  // 가득 참: 막힌 것이 아니라 완성으로 알리고, 받은 마음을 지우는 대신 같은 테마의 다음 스노우볼로 이어 갑니다 (팀 결정 2026-11-29)
+  const full = total >= MAX_ORNAMENTS;
+  const slot = globe.slot ?? 1;
+  // 자리가 남은 내 다른 스노우볼이 있으면 그쪽을 보여 주고, 없으면 하나 더 만들기를 권합니다. 샘플(demo)은 DB 를 읽지 않습니다
+  const [found, setFound] = useState<Room | null>(null);
+  useEffect(() => {
+    if (!full || isDemo) return;
+    let alive = true;
+    findRoom(nickname, kind, slot).then((next) => {
+      if (alive) setFound(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [full, isDemo, nickname, kind, slot]);
+  const room: Room | null = isDemo ? { next: null, total: 1 } : found;
+  const nextName = room ? `${ordinal(room.next ?? room.total + 1)} 스노우볼` : "";
+  // 가득 찬 화면은 제목부터 "완성"을 알립니다: 축하 제목 + 종이 조각. 스노우볼 이름은 받침대 명판에 그대로 있습니다
+  // 휴대폰(360px)에서 한 줄에 들어가도록 제목은 짧게, 나머지는 부제로 내렸습니다
   const subtitle =
     full && opened
-      ? `${item.noun} ${total}개로 가득 찼어요 · ${readCount}개 읽었어요`
-      : full
-        ? `${item.noun} ${total}개로 가득 찼어요`
-        : total === 0
+      ? `${total}개의 마음이 모였어요 · ${readCount}개 읽었어요`
+      : total === 0
       ? `아직 ${item.subj} 없어요`
       : !opened
         ? `${item.noun} ${total}개가 도착했어요`
@@ -141,13 +158,20 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
         ? `열면 ${item.obj} 눌러 메시지를 읽을 수 있어요`
         : selected
           ? undefined
-          : `${item.obj} 눌러 메시지를 읽어 보세요`;
+          : full && room
+            ? room.next
+              ? `이제 친구들은 ${nextName}로 안내돼요`
+              : "하나 더 만들어 마음을 이어서 받아 보세요"
+            : `${item.obj} 눌러 메시지를 읽어 보세요`;
 
   return (
     <Stage
       theme={parseTheme(globe.theme)}
       ornaments={ornaments}
-      title={name}
+      // 열기 전에는 평소와 같은 화면(이름 · "N개가 도착했어요")이고, 열었을 때 축하 화면으로 바뀝니다. 같은 제목이 두 번 나오지 않게 (김미영)
+      title={full && opened ? "마음으로 가득 찼어요 🎉" : name}
+      // 가득 찬 스노우볼을 열었을 때(이미 열려 있으면 들어올 때) 종이 조각이 한 번 흩날립니다
+      celebrate={full && opened ? openShake + 1 : 0}
       subtitle={subtitle}
       hint={hint}
       hintMobile={hint}
@@ -213,7 +237,21 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
               {readCount < total ? "안 읽은 메시지 읽기" : "메시지 다시 읽기"}
             </Button>
           )}
-          <ShareDock url={url} title={name} onNotice={say} kind={kind} />
+          {full ? (
+            // 가득 찬 스노우볼의 링크는 더 보내도 달 수 없으므로, 링크 공유 대신 다음 스노우볼로 이어 줍니다
+            room && (
+              <Dock label="다음 스노우볼">
+                {room.next ? (
+                  <ButtonLink href={globePath(nickname, kind, room.next)}>{nextName} 보기</ButtonLink>
+                ) : (
+                  // 같은 ID · 같은 테마로 하나 더 (like: 지금 꾸민 모양 · 명판 이름을 그대로 가져갑니다)
+                  <ButtonLink href={isDemo ? `/new?kind=${kind}` : `/new?kind=${kind}&id=${encodeURIComponent(nickname)}&like=${slot}`}>{nextName} 만들기</ButtonLink>
+                )}
+              </Dock>
+            )
+          ) : (
+            <ShareDock url={url} title={name} onNotice={say} kind={kind} />
+          )}
         </div>
       )}
     </Stage>

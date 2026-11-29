@@ -5,6 +5,7 @@
 //   앞: 위쪽 띠(전체 화면 · 소리 · 흔들기 버튼) + 제목, 아래쪽 안내 문구 + 도크
 // UI 는 위쪽 띠와 아래쪽에만 두고, 스노우볼 위에 겹치지 않습니다.
 
+import Celebrate from "./Celebrate";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { IS_AIT } from "@/lib/ait";
@@ -74,6 +75,7 @@ export type StageProps = {
   theme: GlobeTheme;
   ornaments?: (Pick<Ornament, "id" | "color"> & { shape?: string })[];
   title: string;
+  celebrate?: number; // 1 이상이면 스노우볼이 다 그려진 뒤 축하 종이 조각이 한 번 흩날립니다. 값을 늘리면 다시 흩날립니다 (가득 찬 스노우볼, 김미영)
   subtitle?: string; // "\n" 을 넣으면 그 자리에서 줄을 바꿉니다
   display?: boolean; // 오프닝처럼 큰 제목
   hint?: string;
@@ -119,7 +121,7 @@ function supportsWebGL() {
 }
 
 export default function Stage(props: StageProps) {
-  const { theme, ornaments, title, subtitle, display, hint, hintMobile, plate, plateText, pin, pinKey, pinId, morePinIds, highlightId, arrivingId, heldId, focusId, focusZoom, lockFront, holdGlobe, children, topLeft, onBack, below, notice, saveAs, onNotice, onSelectOrnament, extraShake = 0, scene } = props;
+  const { theme, ornaments, title, celebrate = 0, subtitle, display, hint, hintMobile, plate, plateText, pin, pinKey, pinId, morePinIds, highlightId, arrivingId, heldId, focusId, focusZoom, lockFront, holdGlobe, children, topLeft, onBack, below, notice, saveAs, onNotice, onSelectOrnament, extraShake = 0, scene } = props;
   // 뒤로 가기 (홈이 아닌 화면의 왼쪽 위)
   const router = useRouter();
   const pathname = usePathname();
@@ -697,6 +699,9 @@ main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
           {/* 스노우볼이 없는 장면(scene)에서는 흔들기 버튼을 숨깁니다 */}
           {!scene && <IconButton icon={shakeButton.icon} label={shakeButton.label} onClick={shake} />}
         </div>
+
+        {/* 스노우볼이 보이기 시작한 뒤에 흩날려야 눈에 들어옵니다 (불러오는 동안 먼저 떨어져 버리지 않게) */}
+        {celebrate > 0 && sceneReady && <Celebrate key={celebrate} />}
 
         {/* 키보드가 올라오면 제목은 접어 둡니다 (자리는 남겨 스노우볼 위치 계산에 씁니다) */}
         <header ref={headerEl} key={title} className="mx-auto mt-14 max-w-[900px] animate-fade text-center kb:mt-0 kb:h-0 kb:overflow-hidden sm:mt-1.5">
