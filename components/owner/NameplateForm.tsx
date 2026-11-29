@@ -8,6 +8,7 @@
 
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { IS_AIT } from "@/lib/ait";
 
 export const FORM_ID = "owner-form";
 
@@ -126,9 +127,12 @@ export default function NameplateForm({ password, onPassword, nickname, error, b
       </p>
 
       <div className="flex items-center gap-3">
-        <Button variant="secondary" icon="arrow-left" onClick={onBack}>
-          꾸미기로 돌아가기
-        </Button>
+        {/* 앱인토스 번들: 토스 네비게이션 바의 뒤로 가기와 겹치지 않게 숨깁니다(검수 반려 사유). 토스 뒤로 가기가 같은 일을 합니다 (Stage 의 onBack) */}
+        {IS_AIT ? null : (
+          <Button variant="secondary" icon="arrow-left" onClick={onBack}>
+            꾸미기로 돌아가기
+          </Button>
+        )}
         <Button type="submit" disabled={busy}>
           {busy ? "만들고 있어요" : "스노우볼 완성하기"}
         </Button>
