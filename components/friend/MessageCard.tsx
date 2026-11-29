@@ -10,6 +10,7 @@
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icons";
+import { IS_AIT } from "@/lib/ait";
 import { MESSAGE_MAX, SENDER_MAX } from "@/lib/api";
 import { MESSAGE_TEMPLATES, findTemplate } from "@/lib/message-templates";
 
@@ -152,7 +153,8 @@ export default function MessageCard({
       {/* 기본 문구 버튼과 사이를 넓게 둡니다(32px, 키보드가 올라오면 20px). 항상 보이는 문구 버튼을
           "오너먼트 달기"를 누르려다 잘못 눌러, 직접 쓴 글이 문구로 바뀌는 일을 줄입니다. */}
       <div className="mt-4 flex gap-2.5 kb:mt-2.5">
-        <Button variant="secondary" icon="arrow-left" onClick={onBack} className="!px-4">
+        {/* 앱인토스 번들: 뒤로 가기처럼 보이지 않게 화살표를 뺍니다 (검수 반려 사유) */}
+        <Button variant="secondary" icon={IS_AIT ? undefined : "arrow-left"} onClick={onBack} className="!px-4">
           색 바꾸기
         </Button>
         {/* 좁은 휴대폰(320px)에서도 "오너먼트 달기"가 여유 있게 들어오도록 좌우 여백을 줄입니다 (FEEDBACK C1) */}

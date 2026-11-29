@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import Stage from "@/components/stage/Stage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { addGiftToGlobe, getGlobe, openFailureMessage, openGlobe, type Globe } from "@/lib/api";
-import { giftPath } from "@/lib/ait";
+import { giftPath, IS_AIT } from "@/lib/ait";
 import { giftParam, withGift } from "@/lib/gift-link";
 import { globePath, saveOwnerToken } from "@/lib/owner-token";
 import { DEFAULT_THEME, parseTheme } from "@/lib/theme";
@@ -163,9 +163,12 @@ export default function LoginView() {
         </p>
 
         <div className="flex items-center gap-3">
-          <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && !missing ? globePath(known) : "/"}>
-            돌아가기
-          </ButtonLink>
+          {/* 앱인토스 번들: 토스 네비게이션 바의 뒤로 가기와 겹치지 않게 숨깁니다 (검수 반려 사유) */}
+          {IS_AIT ? null : (
+            <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && !missing ? globePath(known) : "/"}>
+              돌아가기
+            </ButtonLink>
+          )}
           <Button type="submit" disabled={busy}>
             {busy ? "확인하고 있어요" : "들어가기"}
           </Button>

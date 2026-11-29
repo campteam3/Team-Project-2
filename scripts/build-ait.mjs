@@ -91,5 +91,20 @@ if (!existsSync(built)) throw new Error(`${appName}.ait 이 만들어지지 않�
 mkdirSync(bundlesDir, { recursive: true });
 renameSync(built, target);
 
+// 워크트리(.claude/worktrees/…)에서 만들었으면 원래 프로젝트 폴더의 bundles/ 에도 같은 파일을 둡니다.
+// 콘솔에 올릴 번들은 항상 원래 폴더의 bundles/ 에서 찾을 수 있게 하기 위해서입니다. 이미 있으면 덮어쓰지 않습니다.
+const common = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root, encoding: "utf8" });
+const mainRoot = common.status === 0 ? path.dirname(common.stdout.trim()) : root;
+if (path.resolve(mainRoot) !== root) {
+  const copy = path.join(mainRoot, "bundles", path.basename(target));
+  if (existsSync(copy)) {
+    console.log(`원래 폴더에 같은 이름의 번들이 이미 있어 복사하지 않았습니다: ${copy}`);
+  } else {
+    mkdirSync(path.dirname(copy), { recursive: true });
+    copyFileSync(target, copy);
+    console.log(`원래 폴더에도 복사했습니다: ${copy}`);
+  }
+}
+
 const mb = (statSync(target).size / 1024 / 1024).toFixed(1);
 console.log(`\n번들을 만들었습니다: ${path.relative(root, target)} (${mb}MB)`);

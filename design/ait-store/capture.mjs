@@ -116,6 +116,11 @@ if (want("message")) {
   await settle(page, 4000);
   if (process.env.WHEEL) { await page.mouse.move(212, 250); await page.mouse.wheel(0, Number(process.env.WHEEL)); await settle(page, 2500); }
   await save(page, "06-message-raw", ...P);
+  for (let i = 1; i <= Number(process.env.MORE ?? 0); i++) {
+    await page.getByRole("button", { name: "다음" }).click();
+    await settle(page, 4000);
+    await save(page, "06-message-next" + i, ...P);
+  }
   await context.close();
 }
 
