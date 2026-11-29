@@ -105,7 +105,7 @@ export default function SnowGlobeModel({ theme, ornaments = NONE, highlightId, s
     <group {...group}>
       <group position={[0, LIFT, 0]}>
         <Suspense fallback={null}>
-          <GlobeModel kind={kind} title={plateText} treeColor={treeColor} trunkColor={cake ? cake.icing : trunkColor(theme)} balloonColors={cake?.balloons} ribbonColor={cake?.ribbon} baseColor={baseColor} showGifts={kind === "newyear" ? hasProp(theme.prop, "gift") : showGifts} showSnowman={kind === "newyear" ? hasProp(theme.prop, "snowman") : showSnowman} showYut={hasProp(theme.prop, "yut")} showBokjori={hasProp(theme.prop, "bokjori")} showFlowers={hasProp(theme.prop, "flowers")} showHearts={hasProp(theme.prop, "hearts")} />
+          <GlobeModel kind={kind} title={plateText} treeColor={treeColor} trunkColor={cake ? cake.icing : trunkColor(theme)} balloonColors={cake?.balloons} ribbonColor={cake?.ribbon} baseColor={baseColor} showGifts={kind === "newyear" ? hasProp(theme.prop, "gift") : showGifts} showSnowman={kind === "newyear" ? hasProp(theme.prop, "snowman") : showSnowman} showYut={hasProp(theme.prop, "yut")} showBokjori={hasProp(theme.prop, "bokjori")} showFlowers={hasProp(theme.prop, "flowers")} showHearts={hasProp(theme.prop, "hearts")} showHats={hasProp(theme.prop, "hats")} showGarland={hasProp(theme.prop, "garland")} showDesserts={hasProp(theme.prop, "desserts")} />
           <Ornaments ornaments={ornaments} kind={kind} highlightId={highlightId} selectedId={selectedId} onSelect={onSelect} arrivingId={arrivingId} heldId={heldId} reducedMotion={reducedMotion} />
         </Suspense>
         {/* 추가 소품은 보일 때에만 파일을 내려받고, 받는 동안 스노우볼은 그대로 보입니다 */}

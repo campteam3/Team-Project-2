@@ -1,0 +1,10 @@
+<!-- 꾸미기 소품 아이콘 · 생일 삼각 깃발 가랜드 (다른 소품 아이콘과 같은 납작한 두 톤 그림) · 이민정 -->
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 24C30 42 66 42 88 24" stroke="#D4AC5E" stroke-width="3" stroke-linecap="round"/>
+<path d="M14 29L32 37L18 58Z" fill="#F7B6CF"/>
+<path d="M23 33L32 37L18 58Z" fill="#EC93B6"/>
+<path d="M36 38L56 38L46 64Z" fill="#F3DCA6"/>
+<path d="M46 38L56 38L46 64Z" fill="#E9C77F"/>
+<path d="M64 37L82 29L78 58Z" fill="#BDE5DA"/>
+<path d="M73 33L82 29L78 58Z" fill="#9CD3C4"/>
+</svg>

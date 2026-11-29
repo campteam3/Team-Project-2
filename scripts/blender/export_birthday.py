@@ -129,7 +129,9 @@ try:
         else:
             temp.name = "w_" + obj.name
             temps.append(temp)
-    temps.append(joined("w_Gifts", gifts))
+    # 선물 상자(w_Gifts)와 컵케이크 · 마카롱(Desserts → w_Desserts)은 웹에서 둘 중 하나만 보입니다 (scripts/blender/birthday_desserts.py, 이민정)
+    if gifts:
+        temps.append(joined("w_Gifts", gifts))
 
     used = {material for obj in temps for material in obj.data.materials if material}
     for material in used:
