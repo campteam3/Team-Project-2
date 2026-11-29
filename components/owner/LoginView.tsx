@@ -42,6 +42,8 @@ export default function LoginView() {
   const search = useSearchParams();
   const known = (search.get("nickname") ?? "").trim();
   const knownKind = search.get("kind") ? toKind(search.get("kind")) : null;
+  // 같은 테마의 몇 번째 스노우볼에서 왔는지 (?n=2). 없으면 첫 번째 (김미영)
+  const knownSlot = Number(search.get("n")) > 1 ? Math.floor(Number(search.get("n"))) : null;
   const gift = giftParam(search);
   const [globe, setGlobe] = useState<Globe | null>(null);
   const [loginId, setLoginId] = useState(known);
@@ -55,13 +57,13 @@ export default function LoginView() {
   useEffect(() => {
     if (!known) return;
     let alive = true;
-    getGlobe(known, knownKind).then((result) => {
+    getGlobe(known, knownKind, knownSlot).then((result) => {
       if (alive && result.ok && result.data) setGlobe(result.data);
     });
     return () => {
       alive = false;
     };
-  }, [known, knownKind]);
+  }, [known, knownKind, knownSlot]);
 
   // 이 화면을 떠날 때 비밀번호 · 오류 문구 · 목록을 비웁니다. (FEEDBACK A1)
   // Next.js 는 떠난 화면을 지우지 않고 숨겨 두었다가 돌아오면 그대로 다시 보여 줍니다.
@@ -94,6 +96,13 @@ export default function LoginView() {
     const globes = result.data.globes ?? [];
     for (const item of globes) saveOwnerToken(result.data.nickname, item.owner_token, item.kind, item.slot);
     setPassword("");
+    // "이 스노우볼의 주인이에요"로 왔으면(그 ID 로 들어왔을 때) 목록에서 다시 고르게 하지 않고 보던 스노우볼을 바로 엽니다 (김미영)
+    // 기념 메시지를 들고 왔을 때는 달 곳을 골라야 하므로 목록을 보여 줍니다
+    if (!gift && known && result.data.nickname === known.toLowerCase() && (globe || knownKind)) {
+      const kind = globe?.kind ?? knownKind ?? "christmas";
+      const slot = globe?.slot ?? knownSlot ?? 1;
+      if (globes.some((item) => item.kind === kind && item.slot === slot)) return router.push(globePath(result.data.nickname, kind, slot));
+    }
     setAccount({ id: result.data.nickname, globes });
   };
 
@@ -231,7 +240,7 @@ export default function LoginView() {
         <div className="flex items-center gap-3">
           {/* 앱인토스 번들: 토스 네비게이션 바의 뒤로 가기와 겹치지 않게 숨깁니다 (검수 반려 사유) */}
           {IS_AIT ? null : (
-            <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && globe ? globePath(known, globe.kind) : "/"}>
+            <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && globe ? globePath(known, globe.kind, globe.slot) : "/"}>
               돌아가기
             </ButtonLink>
           )}

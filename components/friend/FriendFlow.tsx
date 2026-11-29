@@ -220,7 +220,8 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
                     주인에게 알리기
                   </Button>
                 )}
-                <ButtonLink variant="secondary" href="/new">
+                {/* 장식을 단 뒤의 [나도 만들기]와 같은 곳(첫 화면)으로 갑니다. 바로 만들기로 보내면 이미 스노우볼이 있는 친구도 새로 만들게 됩니다 (첫 화면에는 "이미 스노우볼이 있어요"가 있음) */}
+                <ButtonLink variant="secondary" href="/">
                   나도 만들기
                 </ButtonLink>
               </Dock>
