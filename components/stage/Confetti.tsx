@@ -185,34 +185,36 @@ function lieDown(pool: Pool, i: number) {
 
 // 컨페티 색 조합 (생일 꾸미기의 "컨페티", lib/theme.ts 의 BIRTHDAY_PARTS 에서 고름. 저장 값은 눈 색깔과 같은 자리 "snow"). 이민정
 // 조각 종류마다 섞이는 색들입니다. 별 · 스팽글은 은박이라 이 색이 금속 빛에 물듭니다.
+// 세 가지가 잘 구분되지 않는다는 피드백으로 (이민정, 2026-11-29): 전에는 조각의 절반이 넘는 별 · 스팽글이 세 조합 모두 흰색 · 은색이라
+// 무엇을 골라도 은빛으로 보였습니다. 별 · 스팽글까지 그 조합의 색으로 물들이고, 흰색은 거의 빼고, 채도를 올렸습니다.
 type Palette = { strip: string[]; star: string[]; sequin: string[]; holo: string[]; tissue: string[]; curl: string[] };
 const PALETTES: Record<string, Palette> = {
-  // 파스텔 (기본): 연보라 · 분홍 종이에 은색 · 흰 별
+  // 파스텔 (기본): 분홍 · 연보라
   white: {
-    strip: ["#d9b3e6", "#cfa6df", "#e7c3ee", "#f4b9cf"],
-    star: ["#ffffff", "#ffffff", "#e9ecf5", "#ffb9cf", "#ffc9d8"],
-    sequin: ["#ffffff", "#f2f2f7"],
-    holo: ["#ffffff", "#f3ecff", "#eafaff"],
-    tissue: ["#ffc6b0", "#ffd2c2", "#e8d4f5"],
-    curl: ["#d9b3e6", "#f4b9cf", "#c9a6ff", "#ffffff"],
+    strip: ["#ee9cc8", "#c39cf2", "#f6a9c4", "#b9a3f6"],
+    star: ["#ff9fc6", "#c9a2ff", "#ffb6d3", "#dcc0ff", "#ffffff"],
+    sequin: ["#ffa9cc", "#d0b2ff"],
+    holo: ["#ffe4f2", "#efe2ff"],
+    tissue: ["#ffbfd8", "#dac3ff", "#ffcfe0"],
+    curl: ["#ef8bbb", "#b78df1", "#ffb3d1"],
   },
-  // 샴페인 골드: 금빛 별 · 스팽글에 크림 · 살구 종이
+  // 샴페인 골드: 금빛
   gold: {
-    strip: ["#f2dcae", "#ebc88a", "#fbefd6", "#f3c9b3"],
-    star: ["#f6d68e", "#f1c76c", "#ffffff", "#fbe5b4"],
-    sequin: ["#f3d38a", "#fff1cf"],
-    holo: ["#fff4dc", "#ffefd2", "#ffffff"],
-    tissue: ["#f9dfc0", "#f5cdb4", "#fff0d8"],
-    curl: ["#ebc67e", "#f6dca4", "#ffffff"],
+    strip: ["#f0c060", "#e6aa45", "#f6d58f", "#efbc80"],
+    star: ["#f5c24c", "#e8a92b", "#ffd673", "#f8cc66"],
+    sequin: ["#efbb40", "#ffd683"],
+    holo: ["#fff0c4", "#ffe5aa"],
+    tissue: ["#f8d39a", "#f2be86", "#fbe2b0"],
+    curl: ["#e6aa45", "#f5cf76", "#d6973a"],
   },
-  // 민트 블루: 민트 · 하늘 종이에 은빛 별, 분홍 한 방울
+  // 민트 블루: 민트 · 파랑. 배경 하늘과 섞이지 않게 다른 두 조합보다 진하게 둡니다
   blue: {
-    strip: ["#a7dccd", "#b7cfee", "#cdeee4", "#f3c3cc"],
-    star: ["#ffffff", "#d7ecf7", "#bfe5d9", "#ffffff"],
-    sequin: ["#e6f1fa", "#ffffff"],
-    holo: ["#eefcff", "#e8fff6", "#ffffff"],
-    tissue: ["#cdece2", "#d6e3f6", "#fbe0e4"],
-    curl: ["#9fd6c6", "#a9c4e8", "#ffffff"],
+    strip: ["#3fbf9f", "#5b97ea", "#62d1b5", "#4aa9e6"],
+    star: ["#40c8a6", "#5c9ff0", "#6fdcc0", "#6fb4f5"],
+    sequin: ["#4fa8ec", "#46cfac"],
+    holo: ["#c9f6ff", "#c6ffe9"],
+    tissue: ["#8adfc6", "#93bdf2", "#a6ead6"],
+    curl: ["#2fb594", "#4f92e6", "#5fd0b4"],
   },
 };
 
