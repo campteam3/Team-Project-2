@@ -490,7 +490,7 @@ function Globe(props: StageSceneProps) {
         {theme.kind === "birthday" ? (
           <>
             <Glitter reducedMotion={reducedMotion} />
-            <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
+            <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} palette={theme.snow} />
           </>
         ) : theme.kind === "newyear" ? (
           <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} />

@@ -10,8 +10,8 @@ import * as THREE from "three";
 import { FLY_SECONDS, FLY_TOTAL, FLY_WAIT, LAND_POP, handSpot } from "./ornamentFlight";
 import { BEFORE_TONE_MAPPING_GLSL, backdropUniforms } from "@/components/stage/backdropShared";
 import bakedBulbSeats from "@/lib/tree-bulb-seats.json";
-import { placeOrnaments, type OrnamentLike, type PlacedOrnament } from "@/lib/snowglobe";
-import type { GlobeKind } from "@/lib/theme";
+import { placeOrnaments, type OrnamentLike, type OrnamentShape, type PlacedOrnament } from "@/lib/snowglobe";
+import type { BalloonColors, GlobeKind } from "@/lib/theme";
 // 오너먼트 모델을 읽고 색을 입히는 부분은 OrnamentGlb.tsx 로 옮겼습니다 (기념 메시지 화면도 함께 씀, 차명근)
 import { applyEaveLook } from "./NewYearEaveLook";
 import { BIRTHDAY_ORNAMENT_URL, NEWYEAR_ORNAMENT_URL, ORNAMENT_URL, OrnamentParts, useOrnamentMaterials, useOrnamentTemplates, type TemplatePart } from "./OrnamentGlb";
@@ -594,7 +594,15 @@ const BASE_MATERIAL = "W_Base_RedMat";
 const CAKE_MATERIAL = "W_Cake_Cream";
 const ICING_MATERIAL = "W_Cake_Icing";
 const STAND_MATERIAL = "W_Stand_Body";
-const BALLOON_MATERIALS = ["W_Balloon_Pink", "W_Balloon_Rose"];
+// 케이크 색을 따라 바뀌는 풍선 색: 재질 이름 → 케이크의 풍선 색 조합(lib/theme.ts 의 BIRTHDAY_CAKES)에서 쓸 색 (이민정)
+const BALLOON_KEYS: Record<string, keyof BalloonColors> = {
+  W_Balloon_Silver: "silver",
+  W_Balloon_Rainbow: "rainbow",
+  W_Balloon_Pearl: "pearl",
+  W_Balloon_Pink: "pink",
+  W_Balloon_Rose: "pink",
+  W_Balloon_Center: "center",
+};
 
 type Tune = (material: THREE.MeshStandardMaterial) => void;
 
@@ -689,7 +697,7 @@ function pearlMaterial(source: THREE.MeshStandardMaterial, name: string, envMap:
   return pearl;
 }
 
-function foilMaterial(source: THREE.MeshStandardMaterial, name: string, envMap: THREE.Texture) {
+function foilMaterial(source: THREE.MeshStandardMaterial, name: string, envMap: THREE.Texture, color?: string) {
   const foil = new THREE.MeshPhysicalMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(foil, source);
   foil.name = source.name;
@@ -700,11 +708,11 @@ function foilMaterial(source: THREE.MeshStandardMaterial, name: string, envMap: 
   foil.clearcoat = 1;
   foil.clearcoatRoughness = 0.04;
   if (name === "W_Balloon_Silver") {
-    foil.color.set("#f2f4fa");
+    foil.color.set(color ?? "#f2f4fa");
     foil.envMapIntensity = 1;
   } else {
     // 홀로그램: 연보라 은박에 얇은 막(iridescence)이 보는 각도에 따라 분홍 · 하늘 · 민트로 색을 돌립니다
-    foil.color.set("#dabff9");
+    foil.color.set(color ?? "#dabff9");
     foil.envMapIntensity = 1.1;
     foil.iridescence = 1;
     foil.iridescenceIOR = 1.3;
@@ -1445,7 +1453,8 @@ export type GlobeLook = {
   showYut?: boolean;
   showBokjori?: boolean;
   // 생일 스노우볼의 색이 바뀌는 풍선 두 개 (밝은 톤 · 진한 톤). 없으면 모델 원래 색(분홍)
-  balloonColors?: [string, string];
+  balloonColors?: BalloonColors; // 생일 풍선 색 조합 (케이크 색마다 다름)
+  ribbonColor?: string; // 생일 케이크 리본 색 (케이크 색마다 다름, lib/theme.ts 의 BIRTHDAY_CAKES)
 };
 
 // 유리 안의 따뜻한 불빛: 트리 아래 눈을 비추는 빛과 꼭대기 별의 빛. 모델과 같은 자리에 둡니다.
@@ -1472,7 +1481,7 @@ function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrengt
 }
 
 // 스노우볼 본체. 유리, 전구 줄, 별, 명패와 재질 값을 웹에 맞게 바꿉니다.
-export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true }: GlobeLook) {
+export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true }: GlobeLook) {
   const { scene } = useGLTF(globeModelUrl(kind));
   const gl = useThree((state) => state.gl);
 
@@ -1590,10 +1599,8 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       if (FOIL_MATERIALS.includes(name) || PEARL_MATERIALS.includes(name)) {
         let balloonLook = tuned.get(name);
         if (!balloonLook) {
-          const balloon = BALLOON_MATERIALS.indexOf(name); // 케이크 색을 따라 바뀌는 풍선 색
-          balloonLook = FOIL_MATERIALS.includes(name)
-            ? foilMaterial(material, name, foilEnvMap(gl))
-            : pearlMaterial(material, name, foilEnvMap(gl), balloon >= 0 ? balloonColors?.[balloon] : undefined);
+          const tone = balloonColors?.[BALLOON_KEYS[name]]; // 케이크 색을 따라 바뀌는 풍선 색
+          balloonLook = FOIL_MATERIALS.includes(name) ? foilMaterial(material, name, foilEnvMap(gl), tone) : pearlMaterial(material, name, foilEnvMap(gl), tone);
           tuned.set(name, balloonLook);
         }
         mesh.material = balloonLook;
@@ -1639,8 +1646,8 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
         if (name === CAKE_MATERIAL && treeColor) recolorPlain(next, treeColor);
         if (name === ICING_MATERIAL && trunkColor) recolorPlain(next, trunkColor);
         if (name === STAND_MATERIAL && baseColor) recolorStand(next, baseColor);
-        const balloon = BALLOON_MATERIALS.indexOf(name);
-        if (balloon >= 0 && balloonColors) makeVivid(next, balloonColors[balloon], 0.3);
+        if (name === "W_Balloon_Center" && balloonColors) makeVivid(next, balloonColors.center, 0.25);
+        if (name === "W_Cake_Ribbon" && ribbonColor) makeVivid(next, ribbonColor, 0.28);
         tuned.set(name, next);
       }
       mesh.material = next;
@@ -1679,7 +1686,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       mesh.renderOrder = 10;
     }
     return copy;
-  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts]);
+  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts]);
 
   // 새해 스노우볼의 마당 그림자: 꾸미기에서 끈 소품은 그림자도 지웁니다
   useEffect(() => {
@@ -1761,6 +1768,22 @@ export function GlobeExtras({ showReindeer = false, showGingerHouse = false, rei
 // 메시지 오너먼트는 처음부터 달려 있던 기본 장식보다 크게 답니다.
 const MESSAGE_SCALE = 1.25;
 
+// 생일 케이크 토핑이 케이크에 놓이는 자세 (이민정). 토핑 원형은 가운데가 기준점이라 그대로 두면 절반이 케이크에 묻힙니다.
+// 자리(slot)는 케이크 윗면에 있으므로, 원형을 이만큼 올리고 · 돌리고 · 줄여서 놓습니다 (값은 원형 크기 기준, 가장 긴 쪽이 2).
+//  - 크림(kiss): 바닥이 케이크 윗면에 닿게 올리고, 다른 토핑보다 크게 (케이크 가장자리를 두름)
+//  - 사탕(candy): 조금 작게, 아랫부분만 살짝 묻히게
+//  - 별 젤리(jelly): 세로로 꽂지 않고 케이크 위에 눕히되, 25도쯤 비스듬히 기대어 옆에서 봐도 별 모양이 보이게
+//    (기대는 방향은 자리마다 다른 방향을 보는 각도를 따라가서 저마다 다르게 기댑니다)
+// 손에 든 동안은 원형 그대로 가운데를 돌고, 날아가 달리면서 이 자세로 바뀝니다.
+type Rest = { lift: number; lie: boolean; scale: number };
+const REST: Partial<Record<OrnamentShape, Rest>> = {
+  kiss: { lift: 0.88, lie: false, scale: 1.3 },
+  candy: { lift: 0.62, lie: false, scale: 0.95 },
+  jelly: { lift: 0.62, lie: true, scale: 1 },
+};
+const LIE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + THREE.MathUtils.degToRad(25));
+const NO_TURN = new THREE.Quaternion();
+
 // 새 오너먼트가 달리는 움직임이 시작되는 곳 (유리 안 위쪽 가운데)
 const DROP_FROM: [number, number, number] = [0, 1.38, 0];
 const DROP_SECONDS = 1.6;
@@ -1828,6 +1851,17 @@ function OrnamentItem({
   const flyFrom = useRef<{ position: THREE.Vector3; quaternion: THREE.Quaternion; scale: number } | null>(null);
 
   const materials = useOrnamentMaterials(parts, color, metallic, highlight);
+  const rest = REST[placed.shape];
+  const restGroup = useRef<THREE.Group>(null);
+  // 놓인 자세(REST)로 바뀐 정도: 0 원형 그대로(손에 든 동안) ~ 1 케이크에 놓인 자세
+  const setRest = (amount: number) => {
+    const inner = restGroup.current;
+    if (!inner || !rest) return;
+    const scale = THREE.MathUtils.lerp(1, rest.scale, amount);
+    inner.position.set(0, rest.lift * rest.scale * amount, 0);
+    inner.quaternion.slerpQuaternions(NO_TURN, rest.lie ? LIE : NO_TURN, amount);
+    inner.scale.setScalar(scale);
+  };
 
   const baseScale = placed.scale * (ornament ? MESSAGE_SCALE : 1);
   const [homeX, homeY, homeZ] = placed.position;
@@ -1852,6 +1886,7 @@ function OrnamentItem({
       hand.scale = (at.height / 2) * HAND_NEAR; // 오너먼트 원형은 가장 긴 쪽이 2 입니다
       hand.at = performance.now();
       setWorldPose(item, hand.position, hand.quaternion, hand.scale);
+      setRest(0);
       arriveStart.current = null;
       return;
     }
@@ -1879,6 +1914,7 @@ function OrnamentItem({
       const pop = 1 + Math.sin(Math.PI * THREE.MathUtils.clamp((since - FLY_WAIT - FLY_SECONDS) / LAND_POP, 0, 1)) * 0.16;
       const size = from.scale * (flyTargetScale.x / from.scale) ** eased * pop;
       setWorldPose(item, flyPosition, flyQuaternion, size);
+      setRest(eased);
       if (since < FLY_TOTAL) return;
       // 다 달렸으면 아래의 평소 자세로 넘어갑니다 (시작한 지 DROP_SECONDS 가 지나서, 아래에서는 바로 제자리에 놓입니다)
       flyFrom.current = null;
@@ -1899,6 +1935,7 @@ function OrnamentItem({
       arriveStart.current = null;
       item.position.set(homeX, homeY, homeZ);
     }
+    setRest(1);
     const pulse = highlight && !reducedMotion ? 1 + Math.sin(clock.elapsedTime * 2.4) * 0.08 : 1;
     item.scale.setScalar(baseScale * (selected ? 1.35 : highlight ? 1.3 : 1) * pulse);
   });
@@ -1918,7 +1955,9 @@ function OrnamentItem({
           : undefined
       }
     >
-      <OrnamentParts parts={parts} materials={materials} />
+      <group ref={restGroup}>
+        <OrnamentParts parts={parts} materials={materials} />
+      </group>
     </group>
   );
 }

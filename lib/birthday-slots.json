@@ -61,360 +61,360 @@
  "slots": [
   {
    "id": 0,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.0715,
-    0.5806,
-    0.4056
+    0.0,
+    0.5753,
+    0.565
    ],
    "quaternion": [
     0,
-    0.08716,
+    0.91843,
     0,
-    0.99619
+    -0.39558
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 1,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.2059,
-    0.5867,
-    0.3567
+    0.1746,
+    0.5776,
+    0.5373
    ],
    "quaternion": [
     0,
-    0.25882,
+    0.0354,
     0,
-    0.96593
+    0.99937
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 2,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.3155,
-    0.5916,
-    0.2647
+    0.3321,
+    0.5715,
+    0.4571
    ],
    "quaternion": [
     0,
-    0.42262,
+    0.94412,
     0,
-    0.90631
+    0.32961
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 3,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.387,
-    0.585,
-    0.1409
+    0.4571,
+    0.5844,
+    0.3321
    ],
    "quaternion": [
     0,
-    0.57358,
+    0.6497,
     0,
-    0.81915
+    -0.76019
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 4,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.4118,
-    0.5856,
-    -0.0
+    0.5373,
+    0.5667,
+    0.1746
    ],
    "quaternion": [
     0,
-    0.70711,
+    0.47267,
     0,
-    0.70711
+    0.88124
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 5,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.387,
-    0.5745,
-    -0.1409
+    0.565,
+    0.5782,
+    -0.0
    ],
    "quaternion": [
     0,
-    0.81915,
+    0.99269,
     0,
-    0.57358
+    -0.12072
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 6,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.3155,
-    0.5677,
-    -0.2647
+    0.5373,
+    0.5865,
+    -0.1746
    ],
    "quaternion": [
     0,
-    0.90631,
+    0.24767,
     0,
-    0.42262
+    -0.96884
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 7,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.2059,
-    0.5529,
-    -0.3567
+    0.4571,
+    0.5813,
+    -0.3321
    ],
    "quaternion": [
     0,
-    0.96593,
+    0.81296,
     0,
-    0.25882
+    0.58232
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 8,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.0715,
-    0.5524,
-    -0.4056
+    0.3321,
+    0.5771,
+    -0.4571
    ],
    "quaternion": [
     0,
-    0.99619,
+    0.8376,
     0,
-    0.08716
+    -0.54629
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 9,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.0715,
-    0.5654,
-    -0.4056
+    0.1746,
+    0.5579,
+    -0.5373
    ],
    "quaternion": [
     0,
-    0.99619,
+    0.20516,
     0,
-    -0.08716
+    0.97873
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 10,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.2059,
-    0.5705,
-    -0.3567
+    0.0,
+    0.557,
+    -0.565
    ],
    "quaternion": [
     0,
-    0.96593,
+    0.98647,
     0,
-    -0.25882
+    0.16392
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 11,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.3155,
-    0.5535,
-    -0.2647
+    -0.1746,
+    0.5639,
+    -0.5373
    ],
    "quaternion": [
     0,
-    0.90631,
+    0.51067,
     0,
-    -0.42262
+    -0.85978
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 12,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.387,
-    0.5494,
-    -0.1409
+    -0.3321,
+    0.572,
+    -0.4571
    ],
    "quaternion": [
     0,
-    0.81915,
+    0.61591,
     0,
-    -0.57358
+    0.78782
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 13,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.4118,
-    0.5697,
-    -0.0
+    -0.4571,
+    0.5494,
+    -0.3321
    ],
    "quaternion": [
     0,
-    0.70711,
+    0.9576,
     0,
-    -0.70711
+    -0.2881
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 14,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.387,
-    0.564,
-    0.1409
+    -0.5373,
+    0.5571,
+    -0.1746
    ],
    "quaternion": [
     0,
-    0.57358,
+    0.07897,
     0,
-    -0.81915
+    -0.99688
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 15,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.3155,
-    0.5531,
-    0.2647
+    -0.565,
+    0.5678,
+    -0.0
    ],
    "quaternion": [
     0,
-    0.42262,
+    0.90029,
     0,
-    -0.90631
+    0.43528
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 16,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.2059,
-    0.5555,
-    0.3567
+    -0.5373,
+    0.573,
+    0.1746
    ],
    "quaternion": [
     0,
-    0.25882,
+    0.73227,
     0,
-    -0.96593
+    -0.68101
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 17,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    -0.0715,
-    0.5687,
-    0.4056
+    -0.4571,
+    0.5539,
+    0.3321
    ],
    "quaternion": [
     0,
-    0.08716,
+    0.36892,
     0,
-    -0.99619
+    0.92946
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 18,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.0,
-    0.5697,
-    0.2798
+    -0.3321,
+    0.5472,
+    0.4571
    ],
    "quaternion": [
     0,
-    0.0,
+    0.99998,
     0,
-    1.0
+    -0.00656
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 19,
-   "kind": "hang",
+   "kind": "edge",
    "tier": 0,
    "position": [
-    0.1399,
-    0.5813,
-    0.2423
+    -0.1746,
+    0.5649,
+    0.5373
    ],
    "quaternion": [
     0,
-    0.25882,
+    0.35671,
     0,
-    0.96593
+    -0.93422
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -424,15 +424,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.2423,
-    0.5862,
-    0.1399
+    0.0979,
+    0.5833,
+    0.429
    ],
    "quaternion": [
     0,
-    0.5,
+    0.99953,
     0,
-    0.86603
+    0.03079
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -442,15 +442,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.2798,
-    0.5873,
-    -0.0
+    0.2743,
+    0.5881,
+    0.344
    ],
    "quaternion": [
     0,
-    0.70711,
+    0.39134,
     0,
-    0.70711
+    -0.92024
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -460,15 +460,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.2423,
-    0.5667,
-    -0.1399
+    0.3964,
+    0.5865,
+    0.1909
    ],
    "quaternion": [
     0,
-    0.86603,
+    0.71555,
     0,
-    0.5
+    0.69856
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -478,15 +478,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.1399,
-    0.5471,
-    -0.2423
+    0.44,
+    0.5853,
+    -0.0
    ],
    "quaternion": [
     0,
-    0.96593,
+    0.91058,
     0,
-    0.25882
+    -0.41333
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -496,15 +496,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.0,
-    0.5527,
-    -0.2798
+    0.3964,
+    0.5718,
+    -0.1909
    ],
    "quaternion": [
     0,
-    1.0,
+    0.05479,
     0,
-    0.0
+    0.9985
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -514,15 +514,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.1399,
-    0.5688,
-    -0.2423
+    0.2743,
+    0.5654,
+    -0.344
    ],
    "quaternion": [
     0,
-    0.96593,
+    0.95034,
     0,
-    -0.25882
+    0.31122
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -532,15 +532,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.2423,
-    0.562,
-    -0.1399
+    0.0979,
+    0.5527,
+    -0.429
    ],
    "quaternion": [
     0,
-    0.86603,
+    0.63482,
     0,
-    -0.5
+    -0.77266
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -550,15 +550,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.2798,
-    0.5791,
-    -0.0
+    -0.0979,
+    0.5664,
+    -0.429
    ],
    "quaternion": [
     0,
-    0.70711,
+    0.48968,
     0,
-    -0.70711
+    0.8719
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -568,15 +568,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.2423,
-    0.5697,
-    0.1399
+    -0.2743,
+    0.5665,
+    -0.344
    ],
    "quaternion": [
     0,
-    0.5,
+    0.99016,
     0,
-    -0.86603
+    -0.13996
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -586,15 +586,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.1399,
-    0.5611,
-    0.2423
+    -0.3964,
+    0.5481,
+    -0.1909
    ],
    "quaternion": [
     0,
-    0.25882,
+    0.22883,
     0,
-    -0.96593
+    -0.97347
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -604,15 +604,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.0,
-    0.5757,
-    0.528
+    -0.44,
+    0.57,
+    -0.0
    ],
    "quaternion": [
     0,
-    0.0,
+    0.82411,
     0,
-    1.0
+    0.56643
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -622,15 +622,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.2021,
-    0.5801,
-    0.4878
+    -0.3964,
+    0.5617,
+    0.1909
    ],
    "quaternion": [
     0,
-    0.19509,
+    0.82684,
     0,
-    0.98079
+    -0.56244
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -640,15 +640,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.3734,
-    0.5865,
-    0.3734
+    -0.2743,
+    0.5474,
+    0.344
    ],
    "quaternion": [
     0,
-    0.38268,
+    0.22412,
     0,
-    0.92388
+    0.97456
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -658,15 +658,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.4878,
-    0.5743,
-    0.2021
+    -0.0979,
+    0.5689,
+    0.429
    ],
    "quaternion": [
     0,
-    0.55557,
+    0.98947,
     0,
-    0.83147
+    0.14475
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -676,15 +676,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.528,
-    0.5809,
-    -0.0
+    0.3102,
+    0.5872,
+    0.0547
    ],
    "quaternion": [
     0,
-    0.70711,
+    0.35219,
     0,
-    0.70711
+    0.93593
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -694,15 +694,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.4878,
-    0.5835,
-    -0.2021
+    0.2728,
+    0.5673,
+    -0.1575
    ],
    "quaternion": [
     0,
-    0.83147,
+    0.99994,
     0,
-    0.55557
+    0.01139
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -712,15 +712,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.3734,
-    0.5812,
-    -0.3734
+    0.1077,
+    0.5433,
+    -0.296
    ],
    "quaternion": [
     0,
-    0.92388,
+    0.37341,
     0,
-    0.38268
+    -0.92767
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -730,15 +730,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.2021,
-    0.5554,
-    -0.4878
+    -0.1077,
+    0.5663,
+    -0.296
    ],
    "quaternion": [
     0,
-    0.98079,
+    0.72897,
     0,
-    0.19509
+    0.68455
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -748,15 +748,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    0.0,
-    0.5582,
-    -0.528
+    -0.2728,
+    0.5593,
+    -0.1575
    ],
    "quaternion": [
     0,
-    1.0,
+    0.90239,
     0,
-    0.0
+    -0.43093
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -766,15 +766,15 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.2021,
-    0.5648,
-    -0.4878
+    -0.3102,
+    0.5758,
+    0.0547
    ],
    "quaternion": [
     0,
-    0.98079,
+    0.07415,
     0,
-    -0.19509
+    0.99725
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
@@ -784,111 +784,21 @@
    "kind": "hang",
    "tier": 0,
    "position": [
-    -0.3734,
-    0.5538,
-    -0.3734
+    -0.2025,
+    0.5564,
+    0.2413
    ],
    "quaternion": [
     0,
-    0.92388,
+    0.9562,
     0,
-    -0.38268
+    0.29272
    ],
    "ballScale": 0.04928,
    "cookieScale": 0.04928
   },
   {
    "id": 41,
-   "kind": "hang",
-   "tier": 0,
-   "position": [
-    -0.4878,
-    0.5495,
-    -0.2021
-   ],
-   "quaternion": [
-    0,
-    0.83147,
-    0,
-    -0.55557
-   ],
-   "ballScale": 0.04928,
-   "cookieScale": 0.04928
-  },
-  {
-   "id": 42,
-   "kind": "hang",
-   "tier": 0,
-   "position": [
-    -0.528,
-    0.5709,
-    -0.0
-   ],
-   "quaternion": [
-    0,
-    0.70711,
-    0,
-    -0.70711
-   ],
-   "ballScale": 0.04928,
-   "cookieScale": 0.04928
-  },
-  {
-   "id": 43,
-   "kind": "hang",
-   "tier": 0,
-   "position": [
-    -0.4878,
-    0.57,
-    0.2021
-   ],
-   "quaternion": [
-    0,
-    0.55557,
-    0,
-    -0.83147
-   ],
-   "ballScale": 0.04928,
-   "cookieScale": 0.04928
-  },
-  {
-   "id": 44,
-   "kind": "hang",
-   "tier": 0,
-   "position": [
-    -0.3734,
-    0.5503,
-    0.3734
-   ],
-   "quaternion": [
-    0,
-    0.38268,
-    0,
-    -0.92388
-   ],
-   "ballScale": 0.04928,
-   "cookieScale": 0.04928
-  },
-  {
-   "id": 45,
-   "kind": "hang",
-   "tier": 0,
-   "position": [
-    -0.2021,
-    0.5641,
-    0.4878
-   ],
-   "quaternion": [
-    0,
-    0.19509,
-    0,
-    -0.98079
-   ],
-   "ballScale": 0.04928,
-   "cookieScale": 0.04928
-  },
-  {
-   "id": 46,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -906,7 +816,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 47,
+   "id": 42,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -924,7 +834,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 48,
+   "id": 43,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -942,7 +852,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 49,
+   "id": 44,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -960,7 +870,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 50,
+   "id": 45,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -978,7 +888,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 51,
+   "id": 46,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -996,7 +906,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 52,
+   "id": 47,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1014,7 +924,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 53,
+   "id": 48,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1032,7 +942,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 54,
+   "id": 49,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1050,7 +960,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 55,
+   "id": 50,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1068,7 +978,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 56,
+   "id": 51,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1086,7 +996,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 57,
+   "id": 52,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1104,7 +1014,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 58,
+   "id": 53,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1122,7 +1032,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 59,
+   "id": 54,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1140,7 +1050,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 60,
+   "id": 55,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1158,7 +1068,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 61,
+   "id": 56,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1176,7 +1086,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 62,
+   "id": 57,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1194,7 +1104,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 63,
+   "id": 58,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1212,7 +1122,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 64,
+   "id": 59,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1230,7 +1140,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 65,
+   "id": 60,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1248,7 +1158,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 66,
+   "id": 61,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1266,7 +1176,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 67,
+   "id": 62,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1284,7 +1194,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 68,
+   "id": 63,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1302,7 +1212,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 69,
+   "id": 64,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1320,7 +1230,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 70,
+   "id": 65,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1338,7 +1248,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 71,
+   "id": 66,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1356,7 +1266,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 72,
+   "id": 67,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1374,7 +1284,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 73,
+   "id": 68,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1392,7 +1302,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 74,
+   "id": 69,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1410,7 +1320,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 75,
+   "id": 70,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1428,7 +1338,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 76,
+   "id": 71,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1446,7 +1356,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 77,
+   "id": 72,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1464,7 +1374,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 78,
+   "id": 73,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1482,7 +1392,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 79,
+   "id": 74,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1500,7 +1410,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 80,
+   "id": 75,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1518,7 +1428,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 81,
+   "id": 76,
    "kind": "slope",
    "tier": 0,
    "position": [
@@ -1536,7 +1446,7 @@
    "cookieScale": 0.04928
   },
   {
-   "id": 82,
+   "id": 77,
    "kind": "slope",
    "tier": 0,
    "position": [

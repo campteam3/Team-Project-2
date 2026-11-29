@@ -183,12 +183,46 @@ function lieDown(pool: Pool, i: number) {
   else pool.quat[i].setFromEuler(euler.set(-Math.PI / 2 + rand(-0.25, 0.25), yaw, 0, "YXZ"));
 }
 
-type Props = { shakeSignal: number; reducedMotion: boolean };
+// 컨페티 색 조합 (생일 꾸미기의 "컨페티", lib/theme.ts 의 BIRTHDAY_PARTS 에서 고름. 저장 값은 눈 색깔과 같은 자리 "snow"). 이민정
+// 조각 종류마다 섞이는 색들입니다. 별 · 스팽글은 은박이라 이 색이 금속 빛에 물듭니다.
+type Palette = { strip: string[]; star: string[]; sequin: string[]; holo: string[]; tissue: string[]; curl: string[] };
+const PALETTES: Record<string, Palette> = {
+  // 파스텔 (기본): 연보라 · 분홍 종이에 은색 · 흰 별
+  white: {
+    strip: ["#d9b3e6", "#cfa6df", "#e7c3ee", "#f4b9cf"],
+    star: ["#ffffff", "#ffffff", "#e9ecf5", "#ffb9cf", "#ffc9d8"],
+    sequin: ["#ffffff", "#f2f2f7"],
+    holo: ["#ffffff", "#f3ecff", "#eafaff"],
+    tissue: ["#ffc6b0", "#ffd2c2", "#e8d4f5"],
+    curl: ["#d9b3e6", "#f4b9cf", "#c9a6ff", "#ffffff"],
+  },
+  // 샴페인 골드: 금빛 별 · 스팽글에 크림 · 살구 종이
+  gold: {
+    strip: ["#f2dcae", "#ebc88a", "#fbefd6", "#f3c9b3"],
+    star: ["#f6d68e", "#f1c76c", "#ffffff", "#fbe5b4"],
+    sequin: ["#f3d38a", "#fff1cf"],
+    holo: ["#fff4dc", "#ffefd2", "#ffffff"],
+    tissue: ["#f9dfc0", "#f5cdb4", "#fff0d8"],
+    curl: ["#ebc67e", "#f6dca4", "#ffffff"],
+  },
+  // 민트 블루: 민트 · 하늘 종이에 은빛 별, 분홍 한 방울
+  blue: {
+    strip: ["#a7dccd", "#b7cfee", "#cdeee4", "#f3c3cc"],
+    star: ["#ffffff", "#d7ecf7", "#bfe5d9", "#ffffff"],
+    sequin: ["#e6f1fa", "#ffffff"],
+    holo: ["#eefcff", "#e8fff6", "#ffffff"],
+    tissue: ["#cdece2", "#d6e3f6", "#fbe0e4"],
+    curl: ["#9fd6c6", "#a9c4e8", "#ffffff"],
+  },
+};
 
-export default function Confetti({ shakeSignal, reducedMotion }: Props) {
+type Props = { shakeSignal: number; reducedMotion: boolean; palette?: string };
+
+export default function Confetti({ shakeSignal, reducedMotion, palette = "white" }: Props) {
   const gl = useThree((three) => three.gl);
 
   const kinds = useMemo<Kind[]>(() => {
+    const colors = PALETTES[palette] ?? PALETTES.white;
     const env = foilEnvMap(gl);
     const paper = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
     const foil = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 1.2, side: THREE.DoubleSide });
@@ -212,19 +246,19 @@ export default function Confetti({ shakeSignal, reducedMotion }: Props) {
     const curlPaper = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide });
     return [
       // 연보라 · 분홍 종이띠
-      { count: 225, weight: 0.14, geometry: plane, material: paper, colors: ["#d9b3e6", "#cfa6df", "#e7c3ee", "#f4b9cf"], size: () => [rand(0.013, 0.017), rand(0.05, 0.08), 1], sink: 0.075 },
+      { count: 225, weight: 0.14, geometry: plane, material: paper, colors: colors.strip, size: () => [rand(0.013, 0.017), rand(0.05, 0.08), 1], sink: 0.075 },
       // 별: 은색 · 흰색 · 분홍 (은박). 별과 스팽글이 가장 많습니다
-      { count: 390, weight: 0.29, geometry: starGeometry(), material: foil, colors: ["#ffffff", "#ffffff", "#e9ecf5", "#ffb9cf", "#ffc9d8"], size: () => { const s = rand(0.022, 0.038); return [s, s, s]; }, sink: 0.095 },
+      { count: 390, weight: 0.29, geometry: starGeometry(), material: foil, colors: colors.star, size: () => { const s = rand(0.022, 0.038); return [s, s, s]; }, sink: 0.095 },
       // 구멍 난 은색 스팽글
-      { count: 375, weight: 0.28, geometry: sequinGeometry(), material: foil, colors: ["#ffffff", "#f2f2f7"], size: () => { const s = rand(0.018, 0.026); return [s, s, s]; }, sink: 0.115 },
+      { count: 375, weight: 0.28, geometry: sequinGeometry(), material: foil, colors: colors.sequin, size: () => { const s = rand(0.018, 0.026); return [s, s, s]; }, sink: 0.115 },
       // 홀로그램 비닐 조각 (가늘고 긴)
-      { count: 150, weight: 0.1, geometry: plane, material: holo, colors: ["#ffffff", "#f3ecff", "#eafaff"], size: () => [rand(0.006, 0.01), rand(0.045, 0.07), 1], sink: 0.06 },
+      { count: 150, weight: 0.1, geometry: plane, material: holo, colors: colors.holo, size: () => [rand(0.006, 0.01), rand(0.045, 0.07), 1], sink: 0.06 },
       // 살구빛 · 연보라 얇은 종이
-      { count: 105, weight: 0.08, geometry: tissueGeometry(), material: tissue, colors: ["#ffc6b0", "#ffd2c2", "#e8d4f5"], size: () => { const s = rand(0.03, 0.045); return [s, s * rand(0.8, 1.2), s]; }, sink: 0.04 },
+      { count: 105, weight: 0.08, geometry: tissueGeometry(), material: tissue, colors: colors.tissue, size: () => { const s = rand(0.03, 0.045); return [s, s * rand(0.8, 1.2), s]; }, sink: 0.04 },
       // 돼지꼬리 리본
-      { count: 135, weight: 0.1, geometry: curlGeometry(), material: curlPaper, colors: ["#d9b3e6", "#f4b9cf", "#c9a6ff", "#ffffff"], size: () => { const s = rand(0.05, 0.07); return [s, s, s]; }, sink: 0.07, curl: true },
+      { count: 135, weight: 0.1, geometry: curlGeometry(), material: curlPaper, colors: colors.curl, size: () => { const s = rand(0.05, 0.07); return [s, s, s]; }, sink: 0.07, curl: true },
     ];
-  }, [gl]);
+  }, [gl, palette]);
 
   useEffect(
     () => () => {

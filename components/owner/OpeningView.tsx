@@ -56,6 +56,19 @@ const EXAMPLE = (
   // position 은 Stage 를 거쳐 lib/snowglobe.ts 의 placeOrnaments 까지 그대로 전해져, 그 자리에 달립니다
 ).map(([shape, color, slot], i) => ({ id: `example-${i}`, shape, color, position: { slot } }));
 
+// 생일 케이크의 예시 토핑 (이민정): 케이크 윗면 전체에 고르게, 이웃끼리 색이 겹치지 않게 알록달록 놓습니다.
+// 자리 번호는 lib/birthday-slots.json 의 케이크 윗면 자리입니다: 0 ~ 19 가장자리(크림, 정면부터 18도씩), 20 ~ 33 안쪽 바깥 줄, 34 ~ 40 안쪽 안 줄.
+// 사탕 · 별 젤리는 안쪽 두 줄을 모두 채워 풍성하게 놓습니다 (자리 사이가 토핑 하나보다 넓어 겹치지 않음).
+// 색은 생일 토핑 색 다섯 가지(딸기 · 바닐라 · 레몬 · 민트 · 라벤더, lib/theme.ts 의 BIRTHDAY_TOPPING_LOOKS)로 저장되는 값입니다.
+const TOPPING_COLORS = [RED, GOLD, BLUE, GREEN, PINK]; // 딸기 · 바닐라 · 레몬 · 민트 · 라벤더
+const BIRTHDAY_EXAMPLE = [
+  // 크림 10개: 가장자리를 36도 간격으로 한 바퀴
+  ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18].map((slot, i) => ({ shape: "kiss", color: TOPPING_COLORS[i % 5], slot })),
+  // 사탕 · 별 젤리: 안쪽 바깥 줄 14개, 안 줄 7개 (모양은 번갈아, 색은 이웃끼리 겹치지 않게 두 칸씩 건너뛰며)
+  ...[20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33].map((slot, i) => ({ shape: i % 2 ? "jelly" : "candy", color: TOPPING_COLORS[(i * 2 + 1) % 5], slot })),
+  ...[34, 35, 36, 37, 38, 39, 40].map((slot, i) => ({ shape: i % 2 ? "candy" : "jelly", color: TOPPING_COLORS[(i * 2 + 4) % 5], slot })),
+].map(({ shape, color, slot }, i) => ({ id: `birthday-example-${i}`, shape, color, position: { slot } }));
+
 // 말풍선에 돌아가며 보여 줄 예시 메시지. 스노우볼 주제마다 그 주제에 맞는 글을 보여 줍니다 (이민정)
 // 크리스마스는 sample-data 의 가짜 메시지 그대로이고, 생일 · 새해는 같은 가짜 이름으로 여기에 적었습니다. 실제 사람의 글이 아닙니다.
 const MESSAGES: Record<GlobeKind, { sender: string; message: string }[]> = {
@@ -125,7 +138,7 @@ export default function OpeningView() {
     <Stage
       theme={theme}
       topLeft={<GlobeKindPicker kind={kind} onPick={setKind} />}
-      ornaments={EXAMPLE}
+      ornaments={kind === "birthday" ? BIRTHDAY_EXAMPLE : EXAMPLE}
       display
       // 문구: Impeccable clarify 로 다듬음. 제목은 "무엇인지", 설명은 제목에 없는 "어떻게"만 (각각 한 줄)
       title="친구 마음이 쌓이는 스노우볼"

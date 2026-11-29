@@ -12,7 +12,7 @@ import type { GlobeKind } from "@/lib/theme";
 export const ORNAMENT_SHAPES = ["ball", "star", "heart", "cane", "gift", "pouch", "kite", "norigae", "kiss", "candy", "jelly"] as const;
 export type OrnamentShape = (typeof ORNAMENT_SHAPES)[number];
 // 사탕 = 지팡이 사탕, 선물 = 선물 상자 (이민정). 휴대폰 한 줄에 다섯 개가 들어가게 짧게 부릅니다
-export const SHAPE_LABEL: Record<OrnamentShape, string> = { ball: "볼", star: "별", heart: "하트", cane: "사탕", gift: "선물", pouch: "복주머니", kite: "방패연", norigae: "노리개", kiss: "머랭", candy: "사탕", jelly: "젤리 별" };
+export const SHAPE_LABEL: Record<OrnamentShape, string> = { ball: "볼", star: "별", heart: "하트", cane: "사탕", gift: "선물", pouch: "복주머니", kite: "방패연", norigae: "노리개", kiss: "크림", candy: "사탕", jelly: "젤리 별" };
 
 const BASIC_SHAPES: readonly OrnamentShape[] = ["ball", "star", "heart", "cane", "gift"];
 const NEWYEAR_SHAPES: readonly OrnamentShape[] = ["pouch", "kite", "norigae"];
@@ -27,9 +27,13 @@ export const kindOfShape = (shape: string | undefined): GlobeKind =>
   (NEWYEAR_SHAPES as readonly string[]).includes(shape ?? "") ? "newyear" : (BIRTHDAY_SHAPES as readonly string[]).includes(shape ?? "") ? "birthday" : "christmas";
 
 // 매다는 모양(볼 · 지팡이 사탕 · 선물 상자)인지. 별 · 하트는 경사면에 얹는 쿠키 모양이고, 새해 모양은 양털에 붙이는 브로치라 얹는 자리로 봅니다.
-// 생일 스노우볼에서는 케이크 윗면에 올리는 토핑(머랭 키스 · 사탕 구슬)이 hang 자리, 옆면에 붙이는 젤리 별이 slope 자리를 씁니다.
-const HANGING: readonly OrnamentShape[] = ["ball", "cane", "gift", "kiss", "candy"];
+// 생일 스노우볼에서는 토핑 세 가지 모두 케이크 윗면에 올립니다 (이민정, 놓이는 자세는 SnowGlobeGlb.tsx 의 REST).
+// 크림은 윗면 가장자리를 빙 두르는 자리(edge), 사탕 · 별 젤리는 그 안쪽 자리(hang)에 놓입니다 (자리: scripts/blender/birthday_top_slots.py).
+// 한 스노우볼의 메시지 수(MAX_ORNAMENTS 39)가 윗면 자리 수(41)보다 적어서 옆면(slope)까지 가지 않습니다.
+const HANGING: readonly OrnamentShape[] = ["ball", "cane", "gift", "kiss", "candy", "jelly"];
 const hangs = (shape: OrnamentShape) => HANGING.includes(shape);
+// 그 모양이 놓일 자리 종류 (생일 크림은 케이크 가장자리)
+const slotKind = (shape: OrnamentShape, kind: GlobeKind): Slot["kind"] => (kind === "birthday" && shape === "kiss" ? "edge" : hangs(shape) ? "hang" : "slope");
 
 // 모르는 이름이나 그 주제에 없는 모양이 오면 그 주제의 첫 모양(크리스마스는 볼, 새해는 복주머니)으로 그립니다.
 // kind 를 안 넘기면 이름만 확인합니다 (오너먼트 하나만 보여 주는 화면).
@@ -47,7 +51,8 @@ export type OrnamentLike = { id: string; color: string; shape?: string; position
 export type Slot = {
   id: number;
   // hang: 갈래 끝에 매다는 자리, slope: 경사면에 얹는 자리 (새해 스노우볼의 양 몸통은 모두 slope)
-  kind: "hang" | "slope";
+  // edge: 생일 케이크 윗면 가장자리를 두르는 크림 자리
+  kind: "hang" | "slope" | "edge";
   tier: number;
   position: [number, number, number];
   quaternion: [number, number, number, number];
@@ -83,16 +88,17 @@ const offFront = (slot: Slot) => Math.abs(Math.atan2(slot.position[0], slot.posi
 const side = (slot: Slot) => (offFront(slot) < Math.PI / 3 ? 0 : offFront(slot) < (Math.PI * 2) / 3 ? 1 : 2);
 
 // 한 스노우볼의 자리 묶음: 자리, 자리 사이의 거리, 자리마다의 기본 점수
-type SlotSet = { slots: Slot[]; apart: number[][]; score: Record<Slot["kind"], number[]> };
+type SlotSet = { slots: Slot[]; apart: number[][]; score: Record<Slot["kind"], number[]>; spread: { reach: number; weight: number; sideWeight: number; byKind?: boolean } };
 
 // strict: 모양에 맞지 않는 종류의 자리는 맞는 자리가 다 찰 때까지 쓰지 않습니다 (생일 케이크: 머랭 키스가 옆면에 붙지 않게)
-function createSlotSet(slots: Slot[], strict = false): SlotSet {
+function createSlotSet(slots: Slot[], strict = false, spread: SlotSet["spread"] = { reach: 0.6, weight: 1, sideWeight: 10 }): SlotSet {
   // 자리 사이의 거리 (자리 번호는 slots 의 순서와 같습니다)
   const apart = slots.map((a) => slots.map((b) => Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1], a.position[2] - b.position[2])));
   // 자리마다의 기본 점수: 앞쪽일수록, 모양에 맞는 종류(kind)일수록, 정면에 가까울수록 높습니다.
+// spread: 이미 놓인 것과 떨어진 자리를 얼마나 더 좋게 볼지. 생일 케이크는 크게 두어 토핑이 한곳에 뭉치지 않고 고르게 퍼집니다.
   // 볼 · 지팡이 사탕 · 선물 상자는 매다는 자리가, 별 · 하트는 얹는 자리가 맞는 자리입니다. 앞쪽에 맞는 자리가 없으면 앞쪽의 다른 종류 자리를 쓰고, 그다음에 옆 · 뒤로 넘어갑니다.
-  const baseScore = (kind: Slot["kind"]) => slots.map((slot) => -side(slot) * 10 - Number(slot.kind !== kind) * (strict ? 1000 : 5) - offFront(slot) * 0.3);
-  return { slots, apart, score: { hang: baseScore("hang"), slope: baseScore("slope") } };
+  const baseScore = (kind: Slot["kind"]) => slots.map((slot) => -side(slot) * spread.sideWeight - Number(slot.kind !== kind) * (strict ? 1000 : 5) - offFront(slot) * 0.3);
+  return { slots, apart, score: { hang: baseScore("hang"), slope: baseScore("slope"), edge: baseScore("edge") }, spread };
 }
 
 const TREE_SET = createSlotSet(SLOTS);
@@ -100,7 +106,9 @@ const TREE_SET = createSlotSet(SLOTS);
 const NEWYEAR_SET = createSlotSet(newyearSlotData.slots as unknown as Slot[]);
 // 생일 스노우볼: 케이크 윗면(hang) · 옆면(slope)의 자리 (scripts/blender/export_birthday.py 가 design/blender/birthdayglobe.blend 에서 뽑음)
 // 자리가 종류마다 넉넉해서, 한 가지 토핑만 골라도 거의 모두 제 종류 자리에 놓입니다.
-const BIRTHDAY_SET = createSlotSet(birthdaySlotData.slots as unknown as Slot[], true);
+// 앞쪽부터 놓되(옆 · 뒤는 조금 덜 좋게), 이미 놓인 토핑에서 먼 자리를 훨씬 좋게 봐서 고르게 퍼집니다.
+// 거리는 같은 줄(가장자리 크림끼리, 안쪽 토핑끼리)에서만 잽니다. 그래야 크림이 안쪽 토핑을 피해 한쪽으로 몰리지 않고 케이크를 빙 두릅니다.
+const BIRTHDAY_SET = createSlotSet(birthdaySlotData.slots as unknown as Slot[], true, { reach: 0.5, weight: 7, sideWeight: 1.2, byKind: true });
 const slotSet = (kind: GlobeKind = "christmas") => (kind === "newyear" ? NEWYEAR_SET : kind === "birthday" ? BIRTHDAY_SET : TREE_SET);
 
 // 그 주제 스노우볼의 오너먼트 자리
@@ -119,9 +127,9 @@ function pickSlot(set: SlotSet, kind: Slot["kind"], used: Set<number>): Slot | u
   let bestScore = -Infinity;
   for (const slot of set.slots) {
     if (used.has(slot.id)) continue;
-    let near = 0.6;
-    for (const id of used) near = Math.min(near, set.apart[slot.id][id]);
-    const score = set.score[kind][slot.id] + near;
+    let near = set.spread.reach;
+    for (const id of used) if (!set.spread.byKind || set.slots[id].kind === slot.kind) near = Math.min(near, set.apart[slot.id][id]);
+    const score = set.score[kind][slot.id] + near * set.spread.weight;
     if (score > bestScore) {
       bestScore = score;
       best = slot;
@@ -163,7 +171,7 @@ export function placeOrnaments<T extends OrnamentLike>(ornaments: T[], kind: Glo
   for (const ornament of ornaments) {
     const shape = toShape(ornament.shape, kind);
     const wanted = wantedSlot(ornament.position, set.slots);
-    const slot = (wanted && !used.has(wanted.id) ? wanted : undefined) ?? pickSlot(set, hangs(shape) ? "hang" : "slope", used);
+    const slot = (wanted && !used.has(wanted.id) ? wanted : undefined) ?? pickSlot(set, slotKind(shape, kind), used);
     if (!slot) continue;
 
     used.add(slot.id);
