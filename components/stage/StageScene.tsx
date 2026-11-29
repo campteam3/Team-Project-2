@@ -504,7 +504,7 @@ function Globe(props: StageSceneProps) {
                 <Confetti shakeSignal={shakeSignal} reducedMotion={reducedMotion} palette={theme.snow} />
               </>
             ) : theme.kind === "newyear" ? (
-              <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} />
+              <Fireworks shakeSignal={shakeSignal} reducedMotion={reducedMotion} takeDragKick={takeDragKick} />
             ) : (
               <Snow color={themeColor(theme, "snow")} shakeSignal={shakeSignal} reducedMotion={reducedMotion} takeDragKick={takeDragKick} />
             )}
