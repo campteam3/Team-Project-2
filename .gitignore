@@ -47,3 +47,6 @@ design/blender/render_*.png
 
 # Blender 스크립트를 돌릴 때 생기는 Python 캐시
 __pycache__/
+
+# 시연 영상 촬영 중간 파일 (원본 클립 · 로그인 상태). 최종 영상만 올립니다
+design/demo-video/raw/
