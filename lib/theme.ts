@@ -157,7 +157,9 @@ const NEWYEAR_PARTS: ThemePartInfo[] = [
 
 // 생일 스노우볼의 꾸미기: 케이크 색, 소품, 컨페티 색, 받침대 색을 고릅니다. (김미영 · 소품 · 컨페티: 이민정)
 // 케이크 색은 트리 자리("tree")에 저장합니다. 케이크 색마다 아이싱 · 풍선 색이 함께 바뀝니다 (아래 BIRTHDAY_CAKES).
-// 소품은 꽃 풍선(왼쪽) · 하트 풍선(오른쪽) · 선물 상자(케이크 둘레)를 저마다 켜고 끕니다. 크리스마스와 같은 소품 값("prop")에 저장합니다.
+// 소품은 꽃 풍선(왼쪽) · 하트 풍선(오른쪽) · 선물 상자 또는 디저트(케이크 둘레) · 고깔모자(케이크 앞) · 가랜드(케이크 뒤 위)를 저마다 켜고 끕니다.
+// 선물 상자와 디저트(컵케이크 · 마카롱)는 케이크 둘레의 같은 자리를 쓰므로 둘 중 하나만 놓입니다 (아래 toggleProp).
+// 고깔모자 · 가랜드는 나중에 더한 것이라 처음에는 꺼져 있습니다 (이민정, 2026-11-29. 모델: scripts/blender/birthday_party.py) 크리스마스와 같은 소품 값("prop")에 저장합니다.
 // 받침대는 모델 원래 색인 연보라가 기본이고, 나머지는 크리스마스 받침대와 같은 색입니다.
 const BIRTHDAY_PARTS: ThemePartInfo[] = [
   {
@@ -177,8 +179,13 @@ const BIRTHDAY_PARTS: ThemePartInfo[] = [
     label: "소품",
     options: [
       { id: "flowers", label: "꽃 풍선", color: "#E4D4F7", icon: "/icons/prop-flower-balloon.svg" },
-      { id: "hearts", label: "하트 풍선", color: "#F7B6CF", icon: "/icons/prop-heart-balloon.svg" },
+      // 휴대폰에서 버튼 글자가 "하트 …" 로 잘리지 않게 붙여 씁니다 (이민정)
+      { id: "hearts", label: "하트풍선", color: "#F7B6CF", icon: "/icons/prop-heart-balloon.svg" },
       { id: "gift", label: "선물", color: "#C8363D", icon: "/icons/prop-gift.svg" },
+      // 선물 상자 대신 놓는 컵케이크 · 마카롱 (이민정, 2026-11-29. 모델: scripts/blender/birthday_desserts.py)
+      { id: "desserts", label: "디저트", color: "#EC9FB5", icon: "/icons/prop-dessert.svg" },
+      { id: "hats", label: "고깔모자", color: "#F2BFCB", icon: "/icons/prop-party-hat.svg" },
+      { id: "garland", label: "가랜드", color: "#F3DCA6", icon: "/icons/prop-garland.svg" },
     ],
   },
   {
@@ -244,10 +251,10 @@ export function themeOption(part: ThemePart, id: string, kind?: GlobeKind): Them
 //  - 루돌프("reindeer") · 과자집("house"): 앞자리가 비어 있으면 거기에(루돌프는 눈사람 자리, 과자집은 선물 자리),
 //    차 있으면 옆 · 뒤 자리에 놓입니다 (components/snowglobe/SnowGlobeGlb.tsx 의 GlobeExtras)
 //  - 새해 스노우볼의 윷("yut") · 복조리("bokjori")는 저마다 따로 자리가 있습니다 (차명근)
-//  - 생일 스노우볼의 꽃 풍선("flowers") · 하트 풍선("hearts") · 선물 상자("gift") (이민정)
-export type PropItem = "gift" | "snowman" | "reindeer" | "house" | "yut" | "bokjori" | "flowers" | "hearts";
+//  - 생일 스노우볼의 꽃 풍선("flowers") · 하트 풍선("hearts") · 선물 상자("gift") · 디저트("desserts", 컵케이크 · 마카롱) · 고깔모자("hats") · 가랜드("garland") (이민정)
+export type PropItem = "gift" | "snowman" | "reindeer" | "house" | "yut" | "bokjori" | "flowers" | "hearts" | "hats" | "garland" | "desserts";
 // 저장하는 값에 적는 순서
-const PROP_ORDER: PropItem[] = ["snowman", "reindeer", "gift", "house", "yut", "bokjori", "flowers", "hearts"];
+const PROP_ORDER: PropItem[] = ["snowman", "reindeer", "gift", "house", "yut", "bokjori", "flowers", "hearts", "hats", "garland", "desserts"];
 // 생일 스노우볼에서 소품을 모두 끈 값. 예전 생일 스노우볼은 소품을 고를 수 없어 "none" 으로 저장되어 있었고
 // 그때도 풍선 · 선물이 모두 보였으므로, 생일의 "none" 은 "모두 켬"으로 읽고, 정말 모두 끈 것은 이 값으로 저장합니다.
 const BIRTHDAY_BARE = "bare";
@@ -261,7 +268,7 @@ function propValue(items: PropItem[]): string {
   return names.join("+") || "none";
 }
 
-// 저장할 수 있는 값 전부 (소품 8가지를 저마다 켜고 끈 256가지 + 생일의 "모두 끔")
+// 저장할 수 있는 값 전부 (소품 11가지를 저마다 켜고 끈 2048가지 + 생일의 "모두 끔")
 const PROP_VALUES = [...Array.from({ length: 2 ** PROP_ORDER.length }, (_, bits) => propValue(PROP_ORDER.filter((_, index) => bits & (1 << index)))), BIRTHDAY_BARE];
 
 // 저장된 값 → 놓인 소품. 모르는 값은 예전처럼 둘 다(눈사람 + 선물 상자)로 봅니다.
@@ -274,11 +281,15 @@ function propItems(prop: string): PropItem[] {
 // 소품 값에 이 소품이 들어 있는지
 export const hasProp = (prop: string, item: PropItem) => propItems(prop).includes(item);
 
-// 소품 하나를 켜거나 끈 뒤의 소품 값. 다른 소품은 그대로입니다.
+// 함께 놓을 수 없는 소품 짝: 생일 케이크 둘레의 선물 상자 ↔ 디저트 (같은 자리를 씀). 하나를 켜면 다른 하나는 꺼집니다
+const SAME_SPOT: Partial<Record<PropItem, PropItem>> = { gift: "desserts", desserts: "gift" };
+
+// 소품 하나를 켜거나 끈 뒤의 소품 값. 다른 소품은 그대로입니다 (생일 스노우볼에서 선물 상자 ↔ 디저트만 서로 바꿔 끼웁니다).
 // kind: 생일 스노우볼에서 모두 끄면 "none" 대신 "bare" 로 저장합니다 (위 BIRTHDAY_BARE 참고)
 export function toggleProp(prop: string, item: PropItem, kind?: GlobeKind): string {
   const items = propItems(prop);
-  const next = propValue(items.includes(item) ? items.filter((other) => other !== item) : [...items, item]);
+  const rival = kind === "birthday" ? SAME_SPOT[item] : undefined;
+  const next = propValue(items.includes(item) ? items.filter((other) => other !== item) : [...items.filter((other) => other !== rival), item]);
   return kind === "birthday" && next === "none" ? BIRTHDAY_BARE : next;
 }
 

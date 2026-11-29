@@ -1487,6 +1487,10 @@ export type GlobeLook = {
   // 생일 스노우볼의 꽃 풍선(왼쪽) · 하트 풍선(오른쪽). 선물 상자는 showGifts 를 함께 씁니다 (이민정)
   showFlowers?: boolean;
   showHearts?: boolean;
+  // 생일 스노우볼의 고깔모자(케이크 앞) · 가랜드(케이크 뒤 위). scripts/blender/birthday_party.py (이민정)
+  showHats?: boolean;
+  showGarland?: boolean;
+  showDesserts?: boolean; // 생일 케이크 둘레의 컵케이크 · 마카롱 (선물 상자 대신)
   // 새해 스노우볼의 윷가락(조각보) · 복조리
   showYut?: boolean;
   showBokjori?: boolean;
@@ -1527,7 +1531,7 @@ function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrengt
 }
 
 // 스노우볼 본체. 유리, 전구 줄, 별, 명패와 재질 값을 웹에 맞게 바꿉니다.
-export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true }: GlobeLook) {
+export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true, showHats = false, showGarland = false, showDesserts = false }: GlobeLook) {
   const { scene } = useGLTF(globeModelUrl(kind));
   const gl = useThree((state) => state.gl);
 
@@ -1595,8 +1599,12 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       if (child.name.startsWith("w_Snowman")) child.visible = showSnowman;
       // 생일 스노우볼의 소품: 선물 상자 묶음, 꽃 풍선, 하트 풍선
       if (child.name === "w_Gifts") child.visible = showGifts;
+      // 생일 케이크 둘레의 컵케이크 · 마카롱 (선물 상자 대신 고르는 것, scripts/blender/birthday_desserts.py, 이민정)
+      if (child.name.startsWith("w_Desserts")) child.visible = showDesserts;
       if (child.name.startsWith("w_Balloons_L")) child.visible = showFlowers;
       if (child.name.startsWith("w_Balloons_R")) child.visible = showHearts;
+      if (child.name.startsWith("w_Party_Hats")) child.visible = showHats;
+      if (child.name.startsWith("w_Party_Garland")) child.visible = showGarland;
       // 새해 스노우볼의 소품: 담장(+까치), 떡국(+소반)
       if (child.name.startsWith("w_HanokWall") || child.name.startsWith("w_Magpie")) child.visible = showSnowman;
       if (child.name.startsWith("w_Soban") || child.name.startsWith("w_Tteokguk")) child.visible = showGifts;
@@ -1737,7 +1745,7 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       mesh.renderOrder = 10;
     }
     return copy;
-  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts]);
+  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts, showHats, showGarland, showDesserts]);
 
   // 새해 스노우볼의 마당 그림자: 꾸미기에서 끈 소품은 그림자도 지웁니다
   useEffect(() => {
