@@ -102,11 +102,11 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
 
   return (
     // 입력칸 뒤에 반투명 카드: 생일처럼 밝은 배경에서도 글자가 읽히게. 테마의 바탕색(night-900)을 써서 밤 테마는 짙은 회색, 생일은 밝은 회색이 됩니다 (차명근)
-    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3 rounded-3xl bg-night-900/65 px-4 py-4 backdrop-blur-md">
+    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3 rounded-3xl bg-night-900/85 px-4 py-4 backdrop-blur-md">
       {/* ID: 주소 · 로그인에 쓰는 나만의 값. 같은 ID 로 테마(크리스마스 · 생일 · 새해)마다 하나씩 만들 수 있습니다 (차명근) */}
       <label className={`${COLUMN} flex flex-col gap-2`}>
         <span className="text-sm font-medium text-ink kb:sr-only sm:sr-only">
-          ID <span className="font-normal text-ink-sub">(링크와 로그인에 써요)</span>
+          ID <span className="font-normal">(링크와 로그인에 써요)</span>
         </span>
         <input
           value={loginId}
@@ -122,7 +122,7 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
       <label className={`${COLUMN} flex flex-col gap-2`}>
         {/* 넓은 화면에서는 이 자리가 받침대 위라 글자가 묻혀서, 이름표는 휴대폰에서만 보이고 칸 안 안내로 대신합니다 */}
         <span className="text-sm font-medium text-ink kb:sr-only sm:sr-only">
-          비밀번호 <span className="font-normal text-ink-sub">(4자 이상)</span>
+          비밀번호 <span className="font-normal">(4자 이상)</span>
         </span>
         <input
           type="password"
@@ -136,10 +136,12 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
         />
       </label>
 
-      <p className="text-balance text-center text-[13px] leading-[1.6] text-ink-sub kb:hidden">
-        ID가 그대로 링크가 돼요 · …/globe/{shown}
+      {/* 안내 문구: 꼭 읽어야 하는 내용이라 본문 색 · 15px 로 또렷하게 (앱인토스 사용 피드백: 글자가 작고 흐려 읽기 어려움).
+          글자가 커져도 좁은 휴대폰에서 줄이 늘지 않게 둘째 줄을 줄였습니다. 번들에서는 링크가 …/globe/ID 모양이 아니라 그 표기를 뺍니다 (차명근) */}
+      <p className="text-balance text-center text-[15px] leading-[1.6] text-ink kb:hidden">
+        {IS_AIT ? "ID는 로그인할 때 써요" : `ID가 그대로 링크가 돼요 · …/globe/${shown}`}
         <br />
-        같은 ID와 비밀번호로 스노우볼을 더 만들 수 있어요.
+        같은 ID와 비밀번호로 더 만들 수 있어요
         <br />
         비밀번호는 잊으면 찾을 수 없어요
       </p>
