@@ -138,6 +138,8 @@ export default function OpeningView() {
     <Stage
       theme={theme}
       topLeft={<GlobeKindPicker kind={kind} onPick={setKind} />}
+      // 첫 화면에서는 주제를 바꿔 볼 수 있어서, 지금 스노우볼이 뜬 뒤 다른 주제의 모델을 미리 받아 둡니다 (이민정)
+      preloadKinds={["christmas", "birthday", "newyear"]}
       ornaments={kind === "birthday" ? BIRTHDAY_EXAMPLE : EXAMPLE}
       display
       // 문구: Impeccable clarify 로 다듬음. 제목은 "무엇인지", 설명은 제목에 없는 "어떻게"만 (각각 한 줄)

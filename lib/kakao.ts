@@ -3,7 +3,7 @@
 // 키가 없거나, SDK 를 못 불러오거나, 등록되지 않은 주소(예: PR 미리보기 주소)이면 false 를 돌려주고
 // 부르는 쪽에서 기본 공유 창이나 링크 복사로 넘어갑니다.
 
-import { OG_IMAGE, SITE_URL } from "./site";
+import { ogImageFor, SITE_URL } from "./site";
 
 // 버전을 고정하고 파일이 바뀌지 않았는지 확인하는 값(integrity)을 함께 둡니다. 버전을 올리면 둘 다 바꿉니다.
 const SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.9/kakao.min.js";
@@ -65,7 +65,7 @@ export function loadKakao(): Promise<KakaoSdk | null> {
 
 // 카카오톡 공유 창을 엽니다. 열었으면 true.
 // options: 카드의 설명 · 버튼 글자. 주지 않으면 "오너먼트 달러 가기" 카드입니다 (기념 메시지는 다른 글자를 씁니다)
-export async function shareKakao(url: string, title: string, options?: { description?: string; button?: string }): Promise<boolean> {
+export async function shareKakao(url: string, title: string, options?: { description?: string; button?: string; kind?: string }): Promise<boolean> {
   // 카카오에 등록한 주소가 아니면 공유 창에서 오류가 나므로 시도하지 않습니다.
   if (!url.startsWith(SITE_URL)) return false;
 
@@ -79,7 +79,7 @@ export async function shareKakao(url: string, title: string, options?: { descrip
       content: {
         title,
         description: options?.description ?? "스노우볼에 마음을 담은 오너먼트를 달아 주세요.",
-        imageUrl: `${SITE_URL}${OG_IMAGE.url}`,
+        imageUrl: `${SITE_URL}${ogImageFor(options?.kind).url}`, // 카드 그림도 스노우볼 주제를 따릅니다 (이민정)
         link,
       },
       buttons: [{ title: options?.button ?? "오너먼트 달러 가기", link }],
