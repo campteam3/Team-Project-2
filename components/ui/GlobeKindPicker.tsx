@@ -118,12 +118,14 @@ export default function GlobeKindPicker({ kind, onPick }: { kind: GlobeKind; onP
       {!open && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-full top-[22px] ml-1.5 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2 py-1.5 text-[12px] font-bold leading-none tracking-[-0.04em] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft max-[380px]:px-1 max-[380px]:text-[11px] max-[380px]:tracking-[-0.06em] sm:hidden ${
+          className={`pointer-events-none absolute left-full top-[22px] ml-1.5 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2 py-1.5 text-[12px] font-bold leading-none tracking-[-0.04em] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft max-[380px]:pl-1.5 max-[380px]:pr-1 max-[380px]:text-[11px] max-[380px]:tracking-[-0.06em] sm:hidden ${
             coach ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"
           }`}
         >
           {others}도 있어요
-          <span className="absolute right-full top-1/2 size-0 -translate-y-1/2 border-y-[6px] border-r-[6px] border-y-transparent border-r-glow" />
+          {/* 말풍선 왼쪽 끝이 둥글어서(높이의 절반만큼) 꼬리를 가장자리에 딱 맞추면 위아래 모서리가 떠 보입니다.
+              꼬리를 4px 길게 만들어 그만큼 말풍선 안으로 겹쳐 넣습니다 (같은 색이라 이음매가 보이지 않음). 밖으로 나오는 길이는 6px 그대로 */}
+          <span className="absolute right-[calc(100%-4px)] top-1/2 size-0 -translate-y-1/2 border-y-[6px] border-r-[10px] border-y-transparent border-r-glow" />
         </span>
       )}
       {/* 넓은 화면: 버튼 아래 (제목은 화면 가운데라 겹치지 않습니다). 말풍선과 버튼 사이는 꼬리 길이(6px)와 같게 두어 꼬리 끝이 버튼에 닿습니다 */}
