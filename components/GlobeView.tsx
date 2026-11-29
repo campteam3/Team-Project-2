@@ -54,24 +54,26 @@ function kindSample(globe: Globe, kind: GlobeKind): Globe {
   return { ...globe, theme: defaultTheme(kind), ornaments: globe.ornaments.map((item, i) => ({ ...item, shape: shapes[i % shapes.length] })) };
 }
 
-async function loadView(nickname: string, previewFriend = false, previewFull = false, previewKind: GlobeKind = "christmas"): Promise<View> {
+// urlKind: 주소의 테마(?kind=). 없으면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 (예전 링크). 차명근
+async function loadView(nickname: string, previewFriend = false, previewFull = false, previewKind: GlobeKind = "christmas", urlKind: GlobeKind | null = null): Promise<View> {
   if (nickname === DEMO) {
     const sample = previewKind === "christmas" ? SAMPLE_GLOBE : kindSample(SAMPLE_GLOBE, previewKind);
     const globe = previewFull ? fillSample(sample) : sample;
     return { status: "ready", globe, isOwner: !previewFriend, token: null };
   }
 
-  const globe = await getGlobe(nickname);
+  const globe = await getGlobe(nickname, urlKind);
   if (!globe.ok) return { status: "error", message: globe.message };
   if (!globe.data) return { status: "missing" };
 
-  const token = loadOwnerToken(nickname);
+  const kind = globe.data.kind ?? toKind(globe.data.theme?.kind);
+  const token = loadOwnerToken(nickname, kind);
   if (token) {
-    const messages = await getMessages(nickname, token);
+    const messages = await getMessages(nickname, token, kind);
     if (messages.ok) {
       return { status: "ready", globe: { ...globe.data, ornaments: messages.data }, isOwner: true, token };
     }
-    if (messages.code === "invalid_owner_token") clearOwnerToken(nickname);
+    if (messages.code === "invalid_owner_token") clearOwnerToken(nickname, kind);
   }
   return { status: "ready", globe: globe.data, isOwner: false, token: null };
 }
@@ -84,6 +86,8 @@ export default function GlobeView() {
   const previewFriend = isDemo && searchParams.get("preview") === "friend";
   const previewFull = isDemo && searchParams.get("full") === "1";
   const previewKind: GlobeKind = isDemo ? toKind(searchParams.get("kind")) : "christmas"; // 미리 보기: /globe/demo?kind=newyear · ?kind=birthday
+  // 같은 ID 의 테마별 스노우볼: /globe/아이디?kind=birthday (차명근)
+  const urlKind: GlobeKind | null = !isDemo && searchParams.get("kind") ? toKind(searchParams.get("kind")) : null;
 
   const [view, setView] = useState<View>({ status: "loading" });
   const [shakeSignal, setShakeSignal] = useState(0);
@@ -91,15 +95,15 @@ export default function GlobeView() {
 
   useEffect(() => {
     let cancelled = false;
-    loadView(nickname, previewFriend, previewFull, previewKind).then((next) => {
+    loadView(nickname, previewFriend, previewFull, previewKind, urlKind).then((next) => {
       if (!cancelled) setView(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [nickname, previewFriend, previewFull, previewKind]);
+  }, [nickname, previewFriend, previewFull, previewKind, urlKind]);
 
-  const refresh = async () => setView(await loadView(nickname, previewFriend, previewFull, previewKind));
+  const refresh = async () => setView(await loadView(nickname, previewFriend, previewFull, previewKind, urlKind));
 
   // 휴대폰을 흔들면 눈이 내립니다.
   useEffect(() => {
@@ -128,7 +132,7 @@ export default function GlobeView() {
     }
   };
 
-  if (view.status === "loading") return <GlobeStatus kind="loading" globeKind={isDemo ? previewKind : undefined} />;
+  if (view.status === "loading") return <GlobeStatus kind="loading" globeKind={isDemo ? previewKind : (urlKind ?? undefined)} />;
   if (view.status === "missing") return <GlobeStatus kind="missing" />;
   if (view.status === "error") return <GlobeStatus kind="error" message={view.message} onRetry={refresh} />;
 

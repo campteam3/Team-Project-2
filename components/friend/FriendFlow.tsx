@@ -94,7 +94,7 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
       setMine({ id: `preview-${Date.now()}`, color, sender_name: sender, shape, position: null, created_at: "" });
     } else {
       setBusy(true);
-      const result = await addOrnament(nickname, sender, message, color, shape); // 모양도 함께 저장 (#12 · PR #13)
+      const result = await addOrnament(nickname, sender, message, color, shape, globe.kind ?? theme.kind); // 모양도 함께 저장 (#12 · PR #13). 같은 ID 의 그 테마 스노우볼에 (차명근)
       setBusy(false);
       if (!result.ok) {
         // 쓰는 사이에 다른 친구가 마지막 자리를 채웠으면, 오류 문구 대신 가득 찬 화면으로 돌아갑니다 (쓴 글은 지우지 않음)
@@ -137,7 +137,7 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
         pin={mine ? <PinLabel text={`내 ${item.noun}`} /> : undefined}
         below={
           <Link
-            href={`/login?nickname=${encodeURIComponent(nickname)}`}
+            href={`/login?nickname=${encodeURIComponent(nickname)}${theme.kind !== "christmas" ? `&kind=${theme.kind}` : ""}`}
             className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink"
           >
             이 스노우볼의 주인이에요

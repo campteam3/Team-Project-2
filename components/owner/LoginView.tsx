@@ -2,146 +2,210 @@
 
 // 08 내 스노우볼로 들어가기 (/login)
 // 다른 화면과 같은 무대(Stage)를 씁니다.
-//  - 닉네임을 아는 경우(/login?nickname=…, 친구 화면의 "이 스노우볼의 주인이에요"에서 옴):
-//    그 스노우볼을 실제 모습(꾸미기 · 오너먼트)으로 보여 주고 비밀번호만 받습니다.
-//  - 모르는 경우: 03 처럼 받침대 명판이 곧 닉네임 입력칸입니다.
-// DB 호출(openGlobe · openFailureMessage · saveOwnerToken)은 기존 EntryForm 과 같은 방식을 그대로 씁니다.
+//  1) ID + 비밀번호로 들어갑니다. 같은 ID 로 테마(크리스마스 · 생일 · 새해)마다 스노우볼이 따로 있습니다 (차명근, 2026-11-29)
+//     - ID 를 아는 경우(/login?nickname=…, 친구 화면의 "이 스노우볼의 주인이에요"에서 옴): 그 스노우볼을 보여 주고 ID 를 채워 둡니다.
+//  2) 들어가면 "내 스노우볼" 목록을 2칸으로 보여 줍니다. 테마별 대표 그림 · 명판 이름 · 달린 수.
+//     아직 없는 테마는 "＋ 만들기" 칸으로, 같은 ID 로 바로 만들 수 있습니다(/new?kind=…&id=…).
+//  - 받은 기념 메시지에서 왔으면(/login?gift=<번호>) 목록에서 고른 스노우볼에 그 오너먼트를 답니다 (FEEDBACK F1).
+// DB 호출: openAccount(ID + 비밀번호 → 그 ID 의 스노우볼과 주인 토큰들), saveOwnerToken(ID · 테마별).
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import Stage from "@/components/stage/Stage";
+import StageFallback from "@/components/stage/StageFallback";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { addGiftToGlobe, getGlobe, openFailureMessage, openGlobe, type Globe } from "@/lib/api";
+import { addGiftToGlobe, getGlobe, openAccount, openFailureMessage, type AccountGlobe, type Globe } from "@/lib/api";
 import { giftPath, IS_AIT } from "@/lib/ait";
 import { giftParam, withGift } from "@/lib/gift-link";
 import { globePath, saveOwnerToken } from "@/lib/owner-token";
-import { DEFAULT_THEME, parseTheme } from "@/lib/theme";
+import { AVAILABLE_KINDS, DEFAULT_THEME, KIND_LABEL, parseTheme, toKind, type GlobeKind } from "@/lib/theme";
 import { globeName } from "@/components/friend/FriendFlow";
-import { FORM_ID, NameplateInput } from "./NameplateForm";
+import { FORM_ID } from "./NameplateForm";
 
 const COLUMN = "w-[232px] max-w-full sm:w-[264px]"; // 03 과 같은 기둥 너비
 
 const linkClass =
   "pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink";
 
+// 받침대 위에 겹쳐도 잘 보이도록 진한 바탕 + 밝은 테두리 (03 만들기와 같은 모양)
+const fieldClass =
+  "h-12 w-full rounded-full border border-ink/45 bg-night-900/85 px-5 text-base text-ink shadow-[0_6px_20px_rgba(0,0,0,0.45)] outline-none backdrop-blur-md placeholder:text-ink-sub focus:border-ink focus:ring-2 focus:ring-ink";
+
+// 테마별 대표 그림 (스노우볼만, 배경 투명)
+const THUMB: Record<GlobeKind, string> = { christmas: "/thumbs/christmas.webp", birthday: "/thumbs/birthday.webp", newyear: "/thumbs/newyear.webp" };
+
+type Account = { id: string; globes: AccountGlobe[] };
+
 export default function LoginView() {
   const router = useRouter();
   const search = useSearchParams();
   const known = (search.get("nickname") ?? "").trim();
-  // 받은 기념 메시지에서 왔으면(/login?gift=<번호>) 들어간 뒤 그 오너먼트를 답니다 (FEEDBACK F1, 차명근)
+  const knownKind = search.get("kind") ? toKind(search.get("kind")) : null;
   const gift = giftParam(search);
   const [globe, setGlobe] = useState<Globe | null>(null);
-  const [missing, setMissing] = useState(false); // 주소의 닉네임으로 스노우볼을 찾지 못함
-  const [nickname, setNickname] = useState("");
+  const [loginId, setLoginId] = useState(known);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState<Account | null>(null); // 들어간 뒤: 내 스노우볼 목록
+  const [picking, setPicking] = useState(""); // 기념 메시지를 다는 중인 테마
 
-  // 닉네임을 알면 그 스노우볼을 불러와 실제 모습으로 보여 줍니다 (메시지 내용은 오지 않음)
+  // ID 를 알면 그 스노우볼을 불러와 실제 모습으로 보여 줍니다 (메시지 내용은 오지 않음)
   useEffect(() => {
     if (!known) return;
     let alive = true;
-    getGlobe(known).then((result) => {
-      if (!alive) return;
-      if (result.ok && result.data) setGlobe(result.data);
-      else {
-        setMissing(true);
-        setNickname(known);
-      }
+    getGlobe(known, knownKind).then((result) => {
+      if (alive && result.ok && result.data) setGlobe(result.data);
     });
     return () => {
       alive = false;
     };
-  }, [known]);
+  }, [known, knownKind]);
 
-  // 이 화면을 떠날 때 비밀번호 · 오류 문구 · "확인하고 있어요" 표시를 비웁니다. (FEEDBACK A1)
+  // 이 화면을 떠날 때 비밀번호 · 오류 문구 · 목록을 비웁니다. (FEEDBACK A1)
   // Next.js 는 떠난 화면을 지우지 않고 숨겨 두었다가 돌아오면 그대로 다시 보여 줍니다.
-  // 비우지 않으면 로그인에 성공한 뒤 다시 이 화면에 왔을 때 버튼이 "확인하고 있어요"로 멈춰 있습니다.
-  // (Next.js 문서: Preserving UI state > Resetting stale status messages)
   useLayoutEffect(() => {
     return () => {
       setBusy(false);
       setPassword("");
       setError("");
+      setAccount(null);
+      setPicking("");
     };
   }, []);
-
-  const askName = !known || missing; // 명판에 닉네임을 직접 적는 경우
-  const name = askName ? nickname.trim() : known;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    if (!name) return setError("받침대 명판에 닉네임을 적어 주세요.");
+    const id = loginId.trim().toLowerCase();
+    if (!id) return setError("ID를 적어 주세요.");
     if (password.length < 4) return setError("비밀번호는 4자 이상으로 적어 주세요.");
 
     setBusy(true);
     setError("");
-    const result = await openGlobe(name, password);
-    if (!result.ok) {
-      setBusy(false);
-      return setError(result.message);
-    }
+    const result = await openAccount(id, password);
+    setBusy(false);
+    if (!result.ok) return setError(result.message);
     if (!result.data.ok) {
-      setBusy(false);
       setPassword("");
       return setError(openFailureMessage(result.data));
     }
-    saveOwnerToken(name, result.data.owner_token);
-    if (gift) {
-      // 달지 못하면(가득 참 등) 이 화면에 머물며 이유를 보여 줍니다. 이미 달려 있어도 스노우볼로 가서 그렇다고 알립니다
-      const added = await addGiftToGlobe(gift, name, result.data.owner_token);
-      if (!added.ok) {
-        setBusy(false);
-        setPassword("");
-        return setError(added.message);
-      }
-      return router.push(withGift(globePath(name), added.data.already ? "already" : "added"));
-    }
-    router.push(globePath(name));
+    const globes = result.data.globes ?? [];
+    for (const item of globes) saveOwnerToken(result.data.nickname, item.owner_token, item.kind);
+    setPassword("");
+    setAccount({ id: result.data.nickname, globes });
   };
 
-  const title = askName ? "내 스노우볼로 들어가기" : globe ? globeName(globe) : known;
-  const subtitle = missing
-    ? "이 닉네임의 스노우볼을 찾지 못했어요. 닉네임을 다시 적어 주세요"
-    : gift
-      ? askName
-        ? "닉네임과 비밀번호를 넣으면 받은 메시지가 달려요"
-        : "비밀번호를 넣으면 받은 메시지가 달려요"
-      : askName
-        ? "만들 때 정한 닉네임과 비밀번호를 적어 주세요"
-        : "만들 때 정한 비밀번호를 적어 주세요";
+  // 목록에서 스노우볼을 고름. 기념 메시지를 들고 왔으면 거기에 달고 갑니다
+  const open = async (item: AccountGlobe) => {
+    if (!account || picking) return;
+    if (!gift) return router.push(globePath(account.id, item.kind));
+    setPicking(item.kind);
+    const added = await addGiftToGlobe(gift, account.id, item.owner_token);
+    setPicking("");
+    if (!added.ok) return setError(added.message);
+    router.push(withGift(globePath(account.id, item.kind), added.data.already ? "already" : "added"));
+  };
+
+  if (account) {
+    const theme = parseTheme(account.globes[0]?.theme ?? {});
+    return (
+      <Stage
+        theme={theme}
+        scene={<StageFallback poster={false} kind={theme.kind} />}
+        title="내 스노우볼"
+        subtitle={gift ? "받은 메시지를 달 스노우볼을 골라 주세요" : `ID ${account.id} · 테마마다 하나씩 만들 수 있어요`}
+        onBack={() => setAccount(null)}
+        below={
+          <button type="button" onClick={() => setAccount(null)} className={linkClass}>
+            다른 ID로 들어가기
+          </button>
+        }
+      >
+        <div className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3">
+          <ul className="grid max-h-[min(62dvh,560px)] w-full grid-cols-2 gap-3 overflow-y-auto p-1">
+            {AVAILABLE_KINDS.map((kind) => {
+              const item = account.globes.find((g) => g.kind === kind);
+              if (!item) {
+                const href = `/new?kind=${kind}&id=${encodeURIComponent(account.id)}`;
+                return (
+                  <li key={kind}>
+                    <Link
+                      href={gift ? withGift(href, gift) : href}
+                      className="glass flex h-full min-h-[180px] flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-glass-border p-3 text-center text-ink-sub transition duration-200 ease-soft hover:bg-glass-strong hover:text-ink"
+                    >
+                      <span className="text-3xl leading-none" aria-hidden="true">
+                        ＋
+                      </span>
+                      <span className="text-sm font-bold text-ink">{KIND_LABEL[kind]} 스노우볼</span>
+                      <span className="text-xs">같은 ID로 만들기</span>
+                    </Link>
+                  </li>
+                );
+              }
+              const name = globeName({ title: item.title, nickname: account.id });
+              return (
+                <li key={kind}>
+                  <button
+                    type="button"
+                    onClick={() => open(item)}
+                    disabled={!!picking}
+                    className="glass flex h-full min-h-[180px] w-full flex-col items-center gap-1.5 rounded-3xl p-3 text-center transition duration-200 ease-soft hover:bg-glass-strong active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 그림이라 일반 img 로 둡니다 */}
+                    <img src={THUMB[kind]} alt="" width={240} height={240} className="aspect-square w-full max-w-[150px] object-contain" />
+                    <span className="w-full truncate text-sm font-bold text-ink">{name}</span>
+                    <span className="text-xs text-ink-sub">
+                      {KIND_LABEL[kind]} · {item.ornament_count}개 달림{picking === kind ? " · 다는 중" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p role="alert" className="min-h-5 text-center text-sm text-danger">
+            {error}
+          </p>
+        </div>
+      </Stage>
+    );
+  }
+
+  const shown = known && globe;
+  const title = shown ? globeName(globe) : "내 스노우볼로 들어가기";
+  const subtitle = gift ? "ID와 비밀번호를 넣고, 받은 메시지를 달 스노우볼을 골라 주세요" : "만들 때 정한 ID와 비밀번호를 적어 주세요";
 
   return (
     <Stage
-      theme={globe && !askName ? parseTheme(globe.theme) : DEFAULT_THEME}
-      ornaments={askName ? undefined : globe?.ornaments}
+      theme={shown ? parseTheme(globe.theme) : DEFAULT_THEME}
+      ornaments={shown ? globe.ornaments : undefined}
       title={title}
       subtitle={subtitle}
-      plate={askName ? <NameplateInput value={nickname} onChange={setNickname} prompt="여기에 닉네임을 적어 주세요" srLabel="닉네임" /> : undefined}
-      plateText={askName ? undefined : globe ? globeName(globe) : `${known}의 스노우볼`}
+      plateText={shown ? globeName(globe) : "내 스노우볼"}
       lockFront
-      layout={askName ? { desktop: { centerFromTop: 0.4 }, mobile: { centerFromTop: 0.4 } } : undefined}
+      layout={{ desktop: { centerFromTop: 0.4 }, mobile: { centerFromTop: 0.4 } }}
       below={
-        askName ? (
-          <Link href={gift ? withGift("/new", gift) : "/new"} className={linkClass}>
-            아직 스노우볼이 없어요
-          </Link>
-        ) : (
-          <Link href={gift ? withGift("/login", gift) : "/login"} className={linkClass}>
-            다른 닉네임으로 들어가기
-          </Link>
-        )
+        <Link href={gift ? withGift("/new", gift) : "/new"} className={linkClass}>
+          아직 스노우볼이 없어요
+        </Link>
       }
     >
-      <form
-        key={askName ? "ask" : "known"}
-        id={FORM_ID}
-        onSubmit={submit}
-        noValidate
-        className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3"
-      >
+      <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3">
+        <label className={`${COLUMN} flex flex-col gap-2`}>
+          <span className="sr-only">ID</span>
+          <input
+            value={loginId}
+            onChange={(e) => setLoginId(e.target.value)}
+            maxLength={20}
+            autoFocus={!known}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="ID"
+            className={fieldClass}
+          />
+        </label>
         <label className={`${COLUMN} flex flex-col gap-2`}>
           {/* 받침대 위에 겹치는 자리라 글자 이름표 대신 칸 안 안내로 보여 줍니다 */}
           <span className="sr-only">비밀번호</span>
@@ -150,11 +214,10 @@ export default function LoginView() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             maxLength={24}
-            autoFocus={!askName}
+            autoFocus={!!known}
             autoComplete="current-password"
             placeholder="비밀번호 (4자 이상)"
-            // 받침대(어두운 색 · 장식) 위에 겹쳐도 잘 보이도록 진한 바탕 + 밝은 테두리
-            className="h-12 w-full rounded-full border border-ink/45 bg-night-900/85 px-5 text-base text-ink shadow-[0_6px_20px_rgba(0,0,0,0.45)] outline-none backdrop-blur-md placeholder:text-ink-sub focus:border-ink focus:ring-2 focus:ring-ink"
+            className={fieldClass}
           />
         </label>
 
@@ -165,7 +228,7 @@ export default function LoginView() {
         <div className="flex items-center gap-3">
           {/* 앱인토스 번들: 토스 네비게이션 바의 뒤로 가기와 겹치지 않게 숨깁니다 (검수 반려 사유) */}
           {IS_AIT ? null : (
-            <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && !missing ? globePath(known) : "/"}>
+            <ButtonLink variant="secondary" icon="arrow-left" href={gift ? giftPath(gift) : known && globe ? globePath(known, globe.kind) : "/"}>
               돌아가기
             </ButtonLink>
           )}

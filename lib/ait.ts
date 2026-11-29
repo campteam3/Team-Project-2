@@ -6,6 +6,10 @@
 // 웹(Vercel) 빌드에서는 IS_AIT 가 false 라 아래 함수들이 예전과 같은 주소를 돌려줍니다.
 
 import { SITE_URL } from "./site";
+import type { GlobeKind } from "./theme";
+
+// 같은 ID 로 테마마다 스노우볼이 따로 있어서, 크리스마스가 아니면 주소 뒤에 kind 를 붙입니다 (/globe/아이디?kind=birthday). 차명근
+const kindQuery = (kind?: GlobeKind | null, joiner = "?") => (kind && kind !== "christmas" ? `${joiner}kind=${kind}` : "");
 
 export const IS_AIT = process.env.NEXT_PUBLIC_AIT === "1";
 
@@ -13,17 +17,17 @@ export const IS_AIT = process.env.NEXT_PUBLIC_AIT === "1";
 export const AIT_PAGE = "view";
 
 // 웹 주소 규칙 (링크로 보낼 때는 항상 이쪽을 씁니다)
-const globeWebPath = (nickname: string) => `/globe/${encodeURIComponent(nickname.trim().toLowerCase())}`;
+const globeWebPath = (nickname: string, kind?: GlobeKind | null) => `/globe/${encodeURIComponent(nickname.trim().toLowerCase())}${kindQuery(kind)}`;
 const giftWebPath = (giftId: string) => `/gift/${encodeURIComponent(giftId)}`;
 
 // 화면 이동에 쓰는 경로
-export const globePath = (nickname: string) =>
-  IS_AIT ? `/globe/${AIT_PAGE}?id=${encodeURIComponent(nickname.trim().toLowerCase())}` : globeWebPath(nickname);
+export const globePath = (nickname: string, kind?: GlobeKind | null) =>
+  IS_AIT ? `/globe/${AIT_PAGE}?id=${encodeURIComponent(nickname.trim().toLowerCase())}${kindQuery(kind, "&")}` : globeWebPath(nickname, kind);
 export const giftPath = (giftId: string) => (IS_AIT ? `/gift/${AIT_PAGE}?id=${encodeURIComponent(giftId)}` : giftWebPath(giftId));
 
 // 친구에게 보내는 링크. 토스 앱 안의 주소는 밖에서 열리지 않으므로, 번들에서는 웹 배포 주소로 보냅니다.
 const shareOrigin = () => (IS_AIT ? SITE_URL : window.location.origin);
-export const globeShareUrl = (nickname: string) => `${shareOrigin()}${globeWebPath(nickname)}`;
+export const globeShareUrl = (nickname: string, kind?: GlobeKind | null) => `${shareOrigin()}${globeWebPath(nickname, kind)}`;
 export const giftShareUrl = (giftId: string) => `${shareOrigin()}${giftWebPath(giftId)}`;
 
 // 토스 앱에서 이 미니앱의 화면을 여는 주소(intoss://앱이름/경로). 앱이름은 apps-in-toss.config.ts 의 appName 과 같아야 합니다.
@@ -32,11 +36,15 @@ export const AIT_APP_NAME = "skku";
 // 웹 주소(…/globe/닉네임 · …/gift/번호)를 토스 앱 안의 같은 화면 주소로 바꿉니다. 모르는 모양이면 미니앱의 첫 화면입니다.
 export function aitDeepLink(webUrl: string): string {
   let pathname = "";
+  let kind = "";
   try {
-    pathname = new URL(webUrl).pathname;
+    const url = new URL(webUrl);
+    pathname = url.pathname;
+    kind = url.searchParams.get("kind") ?? "";
   } catch {
     // 주소가 아니면 첫 화면으로
   }
   const [, page, id] = pathname.match(/^\/(globe|gift)\/([^/]+)\/?$/) ?? [];
-  return `intoss://${AIT_APP_NAME}${page && id ? `/${page}/${AIT_PAGE}?id=${id}` : ""}`;
+  const extra = page === "globe" && /^(birthday|newyear)$/.test(kind) ? `&kind=${kind}` : "";
+  return `intoss://${AIT_APP_NAME}${page && id ? `/${page}/${AIT_PAGE}?id=${id}${extra}` : ""}`;
 }

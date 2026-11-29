@@ -53,7 +53,7 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
   useEffect(() => {
     if (!arrived) return;
     say(arrived === "already" ? "이미 달려 있어요" : `받은 ${item.obj} 달았어요`);
-    window.history.replaceState(null, "", globePath(nickname));
+    window.history.replaceState(null, "", globePath(nickname, kind));
     // 알림 글자의 낱말(item)은 주제가 바뀔 때만 달라지고, 이 알림은 들어올 때 한 번만 띄웁니다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrived, nickname, say]);
@@ -66,7 +66,7 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
   const index = selectedId ? ornaments.findIndex((o) => o.id === selectedId) : -1;
   const selected = index >= 0 ? ornaments[index] : null;
   const name = globeName(globe);
-  const url = globeShareUrl(nickname);
+  const url = globeShareUrl(nickname, kind);
 
   const update = (next: ReadState) => {
     setState(next);
@@ -111,7 +111,7 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
 
   const leave = async () => {
     if (token) await closeGlobe(token);
-    clearOwnerToken(nickname);
+    clearOwnerToken(nickname, kind);
     await onRefresh(); // 이제 친구 화면으로 보입니다
   };
 
