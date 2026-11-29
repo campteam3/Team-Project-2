@@ -5,12 +5,22 @@
 // DB 호출은 기존 OrnamentForm 과 같은 addOrnament 를 그대로 씁니다. 메시지 내용은 주인만 읽습니다.
 //
 // 개발용 미리보기: /globe/demo?preview=friend 이면 샘플 스노우볼에 저장 없이 달아 봅니다. (&full=1 이면 가득 찬 상태)
-// 가득 참: 오너먼트가 MAX_ORNAMENTS(트리 자리 수 = DB 한도 39)개면 마음 달기 대신 "나도 스노우볼 만들기"를 권합니다.
+// 가득 참: 오너먼트가 MAX_ORNAMENTS(트리 자리 수 = DB 한도 39)개면 빈손으로 돌려보내지 않습니다 (팀 결정 2026-11-29, 김미영)
+//   - 주인에게 자리가 남은 같은 테마 스노우볼이 있으면 그쪽에 달도록 안내합니다 (미리 보기는 &next=1)
+//   - 없으면 주인에게 "하나 더 만들어 달라"고 카카오톡으로 알립니다. "나도 만들기"는 두 번째 버튼입니다.
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Stage from "@/components/stage/Stage";
+import { useNotice } from "@/components/stage/useNotice";
+import { shareToKakao } from "@/components/owner/ShareDock";
+import { globePath, globeShareUrl, IS_AIT } from "@/lib/ait";
+import { showLinkToCopy } from "@/lib/copy";
+import { loadKakao } from "@/lib/kakao";
+import { findRoom, type Room } from "@/lib/next-globe";
+import { copyShareLink, openShareSheet } from "@/lib/share-link";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { addOrnament, type Globe, type Ornament } from "@/lib/api";
@@ -83,6 +93,47 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
   if (step === "pick" || step === "write") ornaments.push({ id: PENDING, color, sender_name: "", shape, position: null, created_at: "" });
 
   const full = count >= MAX_ORNAMENTS; // 자리가 모두 찼음
+  const slot = globe.slot ?? 1;
+  const [notice, say] = useNotice();
+  const search = useSearchParams();
+  const previewNext = search.get("next") === "1";
+  // 이어 만든 스노우볼(2번부터)에서는 앞 스노우볼을 구경하러 갈 수 있게 작은 링크를 둡니다. 앞에서 이미 단 친구가 "내 장식이 어디 갔지?" 하지 않게 (미리 보기는 &prev=1)
+  const prevHref = preview
+    ? search.get("prev") === "1"
+      ? "/globe/demo?preview=friend&full=1&next=1"
+      : ""
+    : slot > 1
+      ? globePath(nickname, theme.kind, slot - 1)
+      : "";
+  // 가득 찼으면 주인의 같은 테마 스노우볼 가운데 자리가 남은 곳을 찾습니다. 미리 보기는 DB 를 읽지 않습니다
+  const [found, setFound] = useState<Room | null>(null);
+  useEffect(() => {
+    if (!full || preview) return;
+    let alive = true;
+    findRoom(nickname, theme.kind, slot).then((next) => {
+      if (alive) setFound(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [full, preview, nickname, theme.kind, slot]);
+  const room: Room | null = preview ? { next: previewNext ? 2 : null, total: previewNext ? 2 : 1 } : found;
+  const mustNotify = full && !!room && !room.next; // 이어 갈 스노우볼이 없음 → 주인에게 알리기
+
+  // 카카오 SDK 는 버튼을 누르기 전에 불러 둡니다 (누른 뒤에 불러오면 브라우저가 공유 창을 막을 수 있음)
+  useEffect(() => {
+    if (mustNotify && !IS_AIT) void loadKakao();
+  }, [mustNotify]);
+
+  // 주인에게 "가득 찼으니 하나 더 만들어 달라"고 알립니다. 카카오톡 → 휴대폰 공유 창 → 링크 복사 순서로 넘어갑니다
+  const notifyOwner = async () => {
+    const url = globeShareUrl(nickname, theme.kind, slot);
+    const text = `${name} · 마음으로 가득 찼어요! 더 달 수 있게 스노우볼을 하나 더 만들어 줘`;
+    const share = { description: "마음을 더 달 수 있게 스노우볼을 하나 더 만들어 주세요.", button: "내 스노우볼 열기", text };
+    if (IS_AIT ? await openShareSheet(url, text) : await shareToKakao(url, `${name} · 마음으로 가득 찼어요`, share, theme.kind)) return;
+    if (await copyShareLink(url)) say("링크를 복사했어요. 주인에게 보내 주세요");
+    else showLinkToCopy(url);
+  };
 
   const submit = async () => {
     if (busy) return;
@@ -117,38 +168,63 @@ export default function FriendFlow({ nickname, globe, preview = false, onAdded }
   const common = { theme, ornaments, plateText: name, hint: HINT, hintMobile: theme.kind === "newyear" || theme.kind === "birthday" ? "폰을 흔들어 폭죽을 터뜨려 보세요" : HINT_MOBILE };
 
   if (step === "view") {
+    const fullHint = !room
+      ? "마음으로 가득 찼어요"
+      : room.next
+        ? "새 스노우볼에 마음을 이어 달 수 있어요" // 친구에게는 몇 번째인지보다 "이어 달 곳이 있다"가 중요해서 번호를 말하지 않습니다
+        : "새 스노우볼을 만들어 달라고 주인에게 알려 주세요";
     return (
       <Stage
         {...common}
         title={name}
         subtitle={
           full
-            ? `${item.noun} ${count}개로 가득 찼어요`
+            ? `마음 ${count}개로 가득 찼어요`
             : count > 0
               ? `${item.noun} ${count}개가 달려 있어요`
               : `아직 ${item.subj} 없어요. 첫 번째로 마음을 달아 주세요`
         }
-        hint={full ? "자리가 모두 찼어요. 이제 마음은 더 달 수 없어요" : HINT}
-        hintMobile={full ? "자리가 모두 찼어요. 이제 마음은 더 달 수 없어요" : common.hintMobile}
+        hint={full ? fullHint : HINT}
+        hintMobile={full ? fullHint : common.hintMobile}
+        notice={notice}
         highlightId={mine?.id}
         // 내가 단 오너먼트는 모두 "내 오너먼트" 말풍선으로 알려 줍니다 (FEEDBACK A6)
         pinId={mine?.id}
         morePinIds={earlierIds}
         pin={mine ? <PinLabel text={`내 ${item.noun}`} /> : undefined}
         below={
-          <Link
-            href={`/login?nickname=${encodeURIComponent(nickname)}${theme.kind !== "christmas" ? `&kind=${theme.kind}` : ""}${globe.slot && globe.slot > 1 ? `&n=${globe.slot}` : ""}`}
-            className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink"
-          >
-            이 스노우볼의 주인이에요
-          </Link>
+          <div className="flex flex-wrap items-center justify-center">
+            <Link
+              href={`/login?nickname=${encodeURIComponent(nickname)}${theme.kind !== "christmas" ? `&kind=${theme.kind}` : ""}${globe.slot && globe.slot > 1 ? `&n=${globe.slot}` : ""}`}
+              className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink"
+            >
+              이 스노우볼의 주인이에요
+            </Link>
+            {prevHref && (
+              <Link href={prevHref} className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center px-3 text-[13px] text-ink-sub underline underline-offset-4 hover:text-ink">
+                이전 스노우볼 보기
+              </Link>
+            )}
+          </div>
         }
       >
         <div key={step} className="flex w-full animate-rise justify-center">
           {full ? (
-            <Dock label="다음 할 일">
-              <ButtonLink href="/new">나도 스노우볼 만들기</ButtonLink>
-            </Dock>
+            // 이어 갈 곳을 찾는 동안에는 버튼을 비워 둡니다 (찾은 뒤 버튼이 바뀌어 잘못 누르지 않게)
+            room && (
+              <Dock label="다음 할 일" className="max-[400px]:w-full max-[400px]:flex-col max-[400px]:items-stretch max-[400px]:rounded-[28px]">
+                {room.next ? (
+                  <ButtonLink href={preview ? "/globe/demo?preview=friend&prev=1" : globePath(nickname, theme.kind, room.next)}>새 스노우볼에 달기</ButtonLink>
+                ) : (
+                  <Button icon="message" onClick={notifyOwner}>
+                    주인에게 알리기
+                  </Button>
+                )}
+                <ButtonLink variant="secondary" href="/new">
+                  나도 만들기
+                </ButtonLink>
+              </Dock>
+            )
           ) : (
             <Dock label="마음 달기">
               <Button onClick={() => setStep("pick")}>{mine ? "하나 더 달기" : "마음 달기"}</Button>

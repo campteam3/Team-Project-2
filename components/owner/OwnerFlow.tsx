@@ -9,7 +9,7 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Stage from "@/components/stage/Stage";
 import { useNotice } from "@/components/stage/useNotice";
 import { Icon } from "@/components/ui/Icons";
@@ -17,7 +17,7 @@ import { NICKNAME_RULE, addGiftToGlobe, createGlobe, getGlobe, type Ornament } f
 import { globeShareUrl } from "@/lib/ait";
 import { giftParam } from "@/lib/gift-link";
 import { globePath, loadOwnerToken, saveOwnerToken } from "@/lib/owner-token";
-import { defaultTheme, itemWord, themeParts, toKind, type GlobeTheme, type ThemePart } from "@/lib/theme";
+import { defaultTheme, itemWord, parseTheme, themeParts, toKind, type GlobeTheme, type ThemePart } from "@/lib/theme";
 import CustomizeDock from "./CustomizeDock";
 import NameplateForm, { NameplateInput } from "./NameplateForm";
 import ShareDock from "./ShareDock";
@@ -58,6 +58,27 @@ export default function OwnerFlow() {
   const [createdName, setCreatedName] = useState(""); // 명판 이름 ("○○의 스노우볼")
   const [createdSlot, setCreatedSlot] = useState(1); // 같은 테마의 몇 번째 스노우볼인지
   const [notice, say] = useNotice();
+
+  // 가득 찬 스노우볼에서 "하나 더 만들기"로 왔으면(/new?kind=…&id=…&like=번호) 그 스노우볼의 꾸민 모양과 명판 닉네임을 가져와 시작합니다 (김미영)
+  const likeId = search.get("id") ?? "";
+  const likeSlot = Math.floor(Number(search.get("like"))) || 0;
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (preview || !likeId || likeSlot < 1) return;
+    let alive = true;
+    getGlobe(likeId, kind, likeSlot).then((result) => {
+      if (!alive || !result.ok || !result.data) return;
+      const from = parseTheme(result.data.theme);
+      if (from.kind !== kind) return;
+      setTheme(from);
+      const owner = result.data.title.match(/^(.+)의 스노우볼$/)?.[1];
+      if (owner) setNickname((now) => now || owner);
+      setCopied(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [preview, likeId, likeSlot, kind]);
 
   const submit = async () => {
     if (busy) return;
@@ -120,7 +141,7 @@ export default function OwnerFlow() {
       <Stage
         theme={theme}
         title="스노우볼을 꾸며 주세요"
-        subtitle={gift ? `1 / 2 단계 · 다 만들면 받은 ${item.subj} 달려요` : "1 / 2 단계"}
+        subtitle={gift ? `1 / 2 단계 · 다 만들면 받은 ${item.subj} 달려요` : copied ? "1 / 2 단계 · 꾸민 모양을 그대로 가져왔어요" : "1 / 2 단계"}
         hint="고르는 대로 바로 바뀌어요. 드래그로 돌리고, 스크롤로 크게 볼 수 있어요"
         hintMobile="고르는 대로 바로 바뀌어요"
         plateText="내 스노우볼"

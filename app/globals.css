@@ -266,3 +266,27 @@ input {
   .lost-figure { max-width: 320px; }
   .lost-speech { top: 0; right: -4px; padding: 8px 12px; font-size: 12px; }
   }
+
+/* 축하 종이 조각 (components/stage/Celebrate.tsx): 한 번 떨어지고 사라집니다. 움직임 줄이기를 켠 기기에서는 숨깁니다 */
+@keyframes confetti-fall {
+  from {
+    opacity: 1;
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0px), 104vh, 0) rotate(var(--spin, 360deg));
+  }
+}
+.confetti-piece {
+  opacity: 0;
+  animation: confetti-fall 3s cubic-bezier(0.3, 0.6, 0.6, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+}
