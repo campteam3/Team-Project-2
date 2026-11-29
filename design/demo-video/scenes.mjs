@@ -16,11 +16,18 @@ export const SCENES = {
       await a.ready(2500);
       await a.start();
       await a.wait(1800);
-      await a.tap("받침대");
-      await a.wait(700);
-      await a.dump("받침대");
+      await a.tap("민트", { after: 1100 }); // 트리 색
+      await a.tap("초록", { after: 900 });
+      await a.tap("소품", { after: 900 });
+      await a.tap("과자집", { after: 1300 });
+      await a.tap("루돌프", { after: 1300 });
+      await a.tap("눈사람", { after: 1300 });
+      await a.tap("받침대", { after: 900 });
+      await a.tap("남색", { after: 1200 });
+      await a.tap("레드", { after: 1000 });
+      await a.tap("눈 색깔", { after: 900 });
+      await a.tap("금빛 눈", { after: 1600 });
       await a.tap("완료", { after: 2200 });
-      await a.dump("2단계");
       await a.type("닉네임 입력", "민지");
       await a.type("나만의 고유 ID 설정", ACCOUNTS.minji, { delay: 70 });
       await a.type("비밀번호 (4자 이상)", password(a.data, "minji"), { delay: 60 });
@@ -29,7 +36,6 @@ export const SCENES = {
       await a.tap("스노우볼 완성하기", { after: 1000 });
       await a.seeText("스노우볼이 완성됐어요");
       await a.wait(2500);
-      await a.dump("완성");
       await a.tap("링크 복사", { after: 2200 });
       await a.stop();
     },
@@ -44,12 +50,16 @@ export const SCENES = {
       await a.start();
       await a.wait(1800);
       await a.tap("마음 달기", { after: 2500 });
-      await a.tap("별", { after: 1200 });
-      await a.tap("오너먼트 색: 금색", { after: 1500 });
+      await a.tap("하트", { after: 1300 });
+      await a.tap("오너먼트 색: 분홍", { after: 1200 });
+      await a.tap("사탕", { after: 1300 });
+      await a.tap("오너먼트 색: 빨강과 금색", { after: 1200 });
+      await a.tap("선물", { after: 1300 });
+      await a.tap("오너먼트 색: 파랑", { after: 1200 });
+      await a.tap("별", { after: 1300 });
+      await a.tap("오너먼트 색: 금색", { after: 1600 });
       await a.tap("다음", { after: 2200 });
-      await a.dump("메시지 쓰기");
-      await a.tap("오너먼트 달기", { after: 2200 }); // 방어: 빈 칸으로는 달 수 없음
-      await a.dump("빈 칸 오류");
+      await a.tap("오너먼트 달기", { after: 2400 }); // 방어: 빈 칸으로는 달 수 없음
       await a.type("이름이나 별명", "하늘");
       await a.type("전하고 싶은 말을 적어 주세요", "민지야 메리 크리스마스! 올해도 고마웠어 🎄", { delay: 70 });
       await a.blur();
@@ -57,7 +67,6 @@ export const SCENES = {
       await a.tap("오너먼트 달기", { after: 1000 });
       await a.seeText("오너먼트를 달았어요");
       await a.wait(3500);
-      await a.dump("달기 완료");
       await a.stop();
     },
   },
@@ -70,11 +79,8 @@ export const SCENES = {
       await a.ready(2500);
       await a.start();
       await a.wait(2000);
-      await a.dump("주인 홈");
       await a.tap("스노우볼 열기", { after: 3000 });
-      await a.dump("열림");
-      await a.tap("안 읽은 메시지 읽기", { after: 4500 });
-      await a.dump("메시지");
+      await a.tap("안 읽은 메시지 읽기", { after: 5000 });
       await a.stop();
     },
   },
@@ -87,10 +93,13 @@ export const SCENES = {
       await a.ready(2500);
       await a.start();
       await a.wait(1500);
+      await a.tap("별", { after: 1300 });
+      await a.tap("오너먼트 색: 파랑", { after: 1200 });
+      await a.tap("하트", { after: 1300 });
+      await a.tap("오너먼트 색: 빨강", { after: 1200 });
       await a.tap("선물", { after: 1300 });
-      await a.tap("오너먼트 색: 초록", { after: 1500 });
+      await a.tap("오너먼트 색: 초록", { after: 1600 });
       await a.tap("다음", { after: 2200 });
-      await a.dump("기념 메시지 쓰기");
       await a.type("이름이나 별명", "하늘");
       await a.type("전하고 싶은 말을 적어 주세요", "준호야, 한 해 동안 고생 많았어. 따뜻한 연말 보내!", { delay: 70 });
       await a.blur();
@@ -100,7 +109,6 @@ export const SCENES = {
       await a.wait(2500);
       await a.tap("링크 복사", { after: 2000 });
       a.data.giftUrl = await a.page.evaluate(() => navigator.clipboard.readText());
-      await a.dump("보내기 완료");
       await a.stop();
     },
   },
@@ -114,14 +122,15 @@ export const SCENES = {
       await a.ready(2500);
       await a.start();
       await a.wait(2000);
-      await a.dump("받은 메시지");
       const size = a.page.viewportSize();
       await a.page.touchscreen.tap(size.width / 2, size.height * 0.42); // 오너먼트를 눌러 엽니다
-      await a.wait(4000);
-      await a.dump("열어 봄");
+      await a.wait(4500);
       await a.tap("내 스노우볼에 달기", { after: 1500 });
       await a.ready(2500);
-      await a.dump("만들기 1단계");
+      await a.tap("소품", { after: 900 });
+      await a.tap("과자집", { after: 1300 });
+      await a.tap("받침대", { after: 900 });
+      await a.tap("초록", { after: 1500 });
       await a.tap("완료", { after: 2200 });
       await a.type("닉네임 입력", "준호");
       await a.type("나만의 고유 ID 설정", ACCOUNTS.junho, { delay: 70 });
@@ -129,8 +138,7 @@ export const SCENES = {
       await a.blur();
       await a.wait(800);
       await a.tap("스노우볼 완성하기", { after: 1500 });
-      await a.wait(6000);
-      await a.dump("만든 뒤");
+      await a.wait(6500);
       await a.stop();
     },
   },
@@ -145,14 +153,37 @@ export const SCENES = {
       await a.type("ID", ACCOUNTS.junho, { delay: 70 });
       await a.type("비밀번호 (4자 이상)", "0000", { delay: 90 }); // 방어: 틀린 비밀번호
       await a.blur();
-      await a.tap("들어가기", { after: 3000 });
-      await a.dump("틀린 비밀번호");
+      await a.tap("들어가기", { after: 3200 });
       const field = a.page.getByPlaceholder("비밀번호 (4자 이상)").filter({ visible: true }).last();
       await field.fill("");
       await a.type("비밀번호 (4자 이상)", password(a.data, "junho"), { delay: 60 });
       await a.blur();
-      await a.tap("들어가기", { after: 4500 });
-      await a.dump("내 스노우볼 목록");
+      await a.tap("들어가기", { after: 1000 });
+      await a.seeText("같은 테마도 여러 개 만들 수 있어요");
+      await a.wait(9000); // 내 스노우볼 목록을 충분히 보여 줍니다 (배속 뒤 6초)
+      await a.tap("준호의 스노우볼", { exact: false, which: "first", after: 1500 });
+      await a.ready(1500);
+      await a.wait(4500);
+      await a.stop();
+    },
+  },
+
+  // 7. 마지막: 홈에서 테마를 바꿔 생일 · 새해 스노우볼을 보여 줍니다
+  themes: {
+    async run(a) {
+      await a.go("/", 1500);
+      await a.ready(3000);
+      // 다른 테마의 모델을 미리 받아 두어, 찍을 때 바로 바뀌게 합니다
+      for (const kind of ["생일", "새해", "크리스마스"]) {
+        await a.tap("스노우볼 고르기", { exact: false, after: 700 });
+        await a.tap(kind, { after: 6000 });
+      }
+      await a.start();
+      await a.wait(1200);
+      await a.tap("스노우볼 고르기", { exact: false, after: 800 });
+      await a.tap("생일", { after: 5200 });
+      await a.tap("스노우볼 고르기", { exact: false, after: 800 });
+      await a.tap("새해", { after: 5200 });
       await a.stop();
     },
   },

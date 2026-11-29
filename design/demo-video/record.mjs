@@ -61,6 +61,10 @@ const framesDir = path.join(ROOT, "raw", `${name}-frames`);
 fs.rmSync(framesDir, { recursive: true, force: true });
 fs.mkdirSync(framesDir, { recursive: true });
 let recording = false;
+// 배속: 글자를 입력하는 구간은 2배속, 나머지는 1.5배속으로 만듭니다 (입력 구간의 시작 · 끝 시각을 적어 둠)
+const SPEED = { typing: 2, rest: 1.5 };
+const typing = [];
+const now = () => Date.now() / 1000;
 cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
   cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
   if (!recording) return;
@@ -90,12 +94,14 @@ const api = {
   async type(placeholder, text, { after = 500, delay = 90 } = {}) {
     const input = visible(page.getByPlaceholder(placeholder)).last();
     await input.waitFor({ state: "visible", timeout: 20000 });
+    const from = now();
     await input.tap();
     await wait(250);
     for (const ch of text) {
       await page.keyboard.insertText(ch);
       await wait(delay);
     }
+    typing.push({ from, to: now() + 0.25 });
     await wait(after);
   },
   async blur() {
@@ -158,10 +164,29 @@ if (!dry && frames.length > 1) {
   const list = frames.map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.001, (frames[i + 1]?.t ?? f.t + 0.04) - f.t).toFixed(4)}`).join("\n");
   const listFile = path.join(framesDir, "list.txt");
   fs.writeFileSync(listFile, `${list}\nfile '${frames.at(-1).file.replace(/\\/g, "/")}'\n`);
+  const original = path.join(ROOT, "raw", `${name}-1x.mp4`);
   const out = path.join(ROOT, "raw", `${name}.mp4`);
-  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listFile, "-vf", "fps=30,scale=780:-2:flags=lanczos", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", out], { stdio: "inherit" });
+  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listFile, "-vf", "fps=60,scale=780:-2:flags=lanczos", "-c:v", "libx264", "-crf", "14", "-preset", "fast", "-pix_fmt", "yuv420p", original], { stdio: "inherit" });
   if (r.status !== 0) throw new Error("ffmpeg 실패");
   const seconds = frames.at(-1).t - frames[0].t;
-  console.log(`${name}: 프레임 ${frames.length}장, ${seconds.toFixed(1)}초 → ${path.relative(process.cwd(), out)}`);
+
+  // 구간별 배속: 입력 구간은 2배속, 나머지는 1.5배속
+  const t0 = frames[0].t;
+  const fast = typing.map(({ from, to }) => ({ from: Math.max(0, from - t0), to: Math.min(seconds, to - t0) })).filter((m) => m.to > m.from);
+  const parts = [];
+  let cursor = 0;
+  for (const m of fast) {
+    if (m.from > cursor + 0.05) parts.push({ from: cursor, to: m.from, speed: SPEED.rest });
+    parts.push({ from: Math.max(cursor, m.from), to: m.to, speed: SPEED.typing });
+    cursor = m.to;
+  }
+  if (seconds > cursor + 0.05) parts.push({ from: cursor, to: seconds, speed: SPEED.rest });
+  const graph =
+    parts.map((p, i) => `[0:v]trim=start=${p.from.toFixed(3)}:end=${p.to.toFixed(3)},setpts=(PTS-STARTPTS)/${p.speed}[v${i}]`).join(";") +
+    `;${parts.map((_, i) => `[v${i}]`).join("")}concat=n=${parts.length}:v=1:a=0,fps=30[out]`;
+  const r2 = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", original, "-filter_complex", graph, "-map", "[out]", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", out], { stdio: "inherit" });
+  if (r2.status !== 0) throw new Error("ffmpeg 배속 실패");
+  const after = parts.reduce((sum, p) => sum + (p.to - p.from) / p.speed, 0);
+  console.log(`${name}: 프레임 ${frames.length}장, 원본 ${seconds.toFixed(1)}초 → 배속 뒤 ${after.toFixed(1)}초 (입력 구간 ${fast.length}곳 2배속) → ${path.relative(process.cwd(), out)}`);
   fs.rmSync(framesDir, { recursive: true, force: true });
 }

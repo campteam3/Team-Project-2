@@ -20,17 +20,18 @@ const copy = (from, name) => fs.copyFileSync(from, path.join(ASSETS, name));
 
 // 장면 순서. video 는 촬영 클립, chat 은 메신저 모션그래픽
 const TITLE = 4;
-const CHAT = 6.5;
+const CHAT = 5.4;
 const OUTRO = 4.5;
 const scenes = [
-  { id: "create", video: true, step: "1", title: "스노우볼 만들기", lines: ["트리 · 소품 · 받침대 · 눈 색깔을 고르고", "명판에 새길 닉네임과 ID · 비밀번호를 정해요", "완성되면 링크를 복사해 친구에게 보내요"] },
+  { id: "create", video: true, step: "1", title: "스노우볼 만들기", lines: ["트리 색 · 소품 · 받침대 · 눈 색깔을 골라 꾸미고", "명판에 새길 닉네임과 ID · 비밀번호를 정해요", "완성되면 링크를 복사해 친구에게 보내요"] },
   { id: "chat1", chat: true, step: "2", title: "친구에게 링크 보내기", lines: ["복사한 링크를 메신저로 보내면", "친구가 눌러서 바로 들어와요"] },
-  { id: "attach", video: true, step: "3", title: "오너먼트에 마음 담아 달기", lines: ["친구는 가입 없이 오너먼트를 고르고", "메시지를 적어 스노우볼에 달아요"], guard: "빈 칸으로 누르면 안내와 함께 막혀요" },
+  { id: "attach", video: true, step: "3", title: "오너먼트에 마음 담아 달기", lines: ["친구는 가입 없이 오너먼트 모양과 색을 고르고", "메시지를 적어 스노우볼에 달아요"], guard: "빈 칸으로 누르면 안내와 함께 막혀요" },
   { id: "read", video: true, step: "4", title: "받은 메시지 읽기", lines: ["주인만 스노우볼을 열어", "오너먼트에 담긴 메시지를 읽을 수 있어요"] },
   { id: "gift", video: true, step: "5", title: "기념 메시지 먼저 보내기", lines: ["상대에게 스노우볼이 없어도", "오너먼트 하나와 메시지를 링크로 보내요"] },
   { id: "chat2", chat: true, step: "6", title: "오너먼트 선물하기", lines: ["받는 사람은 링크를 눌러", "오너먼트와 메시지를 열어 봐요"] },
   { id: "receive", video: true, step: "7", title: "받은 오너먼트로 내 스노우볼 만들기", lines: ["메시지를 열어 읽고", "내 스노우볼을 만들면 받은 오너먼트가 달려 저장돼요"] },
-  { id: "collection", video: true, step: "8", title: "내 스노우볼 컬렉션", lines: ["같은 ID 로 다시 들어오면 내 스노우볼 목록이 보여요", "테마마다 하나씩 더 만들 수 있어요"], guard: "틀린 비밀번호는 막고, 다섯 번 틀리면 10분 잠겨요" },
+  { id: "collection", video: true, step: "8", title: "내 스노우볼 컬렉션", lines: ["같은 ID 로 다시 들어오면 내 스노우볼 목록이 보여요", "테마마다 더 만들 수 있고, 골라서 바로 들어가요"], guard: "틀린 비밀번호는 막고, 다섯 번 틀리면 10분 잠겨요" },
+  { id: "themes", video: true, step: "9", title: "생일 · 새해 스노우볼도", lines: ["첫 화면에서 테마를 바꾸면", "생일 케이크와 새해 스노우볼로 만들 수 있어요"] },
 ];
 
 let t = TITLE;
@@ -137,12 +138,12 @@ const chatTweens = scenes
     const at = (d) => f(s.start + d);
     return `      tl.fromTo("${q} .chat-head, ${q} .chat-body .chat-date, ${q} .chat-input, ${q} .chat-me", { opacity: 0 }, { opacity: 1, duration: 0.35 }, ${at(0.05)});
       tl.fromTo("${q}-m1", { opacity: 0, y: 30, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.5)", transformOrigin: "100% 100%" }, ${at(0.6)});
-      tl.fromTo("${q}-m2", { opacity: 0, y: 30, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.4)", transformOrigin: "100% 100%" }, ${at(1.5)});
-      tl.fromTo("${q}-m3", { opacity: 0, y: 30, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.5)", transformOrigin: "0% 100%" }, ${at(3.1)});
-      tl.fromTo("${q}-tap", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, ${at(4.7)});
-      tl.to("${q}-tap", { opacity: 0, scale: 2.2, duration: 0.5, ease: "power2.out" }, ${at(4.95)});
-      tl.to("${q}-card", { scale: 0.96, duration: 0.12, ease: "power1.in" }, ${at(4.75)});
-      tl.to("${q}-card", { scale: 1, duration: 0.25, ease: "back.out(2)" }, ${at(4.9)});
+      tl.fromTo("${q}-m2", { opacity: 0, y: 30, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.4)", transformOrigin: "100% 100%" }, ${at(1.2)});
+      tl.fromTo("${q}-m3", { opacity: 0, y: 30, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.5)", transformOrigin: "0% 100%" }, ${at(2.4)});
+      tl.fromTo("${q}-tap", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, ${at(3.8)});
+      tl.to("${q}-tap", { opacity: 0, scale: 2.2, duration: 0.5, ease: "power2.out" }, ${at(4.05)});
+      tl.to("${q}-card", { scale: 0.96, duration: 0.12, ease: "power1.in" }, ${at(3.85)});
+      tl.to("${q}-card", { scale: 1, duration: 0.25, ease: "back.out(2)" }, ${at(4.0)});
       tl.to("${q} > *", { opacity: 0, duration: 0.35, ease: "power1.in" }, ${at(CHAT - 0.4)});`;
   })
   .join("\n");
