@@ -118,7 +118,7 @@ export default function GlobeKindPicker({ kind, onPick }: { kind: GlobeKind; onP
       {!open && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-full top-[22px] ml-2 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2 py-1.5 text-[12px] font-bold leading-none tracking-[-0.04em] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft max-[380px]:px-1.5 max-[380px]:text-[11px] max-[380px]:tracking-[-0.06em] sm:hidden ${
+          className={`pointer-events-none absolute left-full top-[22px] ml-1.5 -translate-y-1/2 whitespace-nowrap rounded-xl bg-glow px-2 py-1.5 text-[12px] font-bold leading-none tracking-[-0.04em] text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft max-[380px]:px-1 max-[380px]:text-[11px] max-[380px]:tracking-[-0.06em] sm:hidden ${
             coach ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"
           }`}
         >
@@ -126,11 +126,11 @@ export default function GlobeKindPicker({ kind, onPick }: { kind: GlobeKind; onP
           <span className="absolute right-full top-1/2 size-0 -translate-y-1/2 border-y-[6px] border-r-[6px] border-y-transparent border-r-glow" />
         </span>
       )}
-      {/* 넓은 화면: 버튼 아래 (제목은 화면 가운데라 겹치지 않습니다) */}
+      {/* 넓은 화면: 버튼 아래 (제목은 화면 가운데라 겹치지 않습니다). 말풍선과 버튼 사이는 꼬리 길이(6px)와 같게 두어 꼬리 끝이 버튼에 닿습니다 */}
       {!open && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-1 top-full mt-2 hidden whitespace-nowrap rounded-xl bg-glow px-2.5 py-1 text-[13px] font-bold text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft sm:block ${
+          className={`pointer-events-none absolute left-1 top-full mt-1.5 hidden whitespace-nowrap rounded-xl bg-glow px-2.5 py-1 text-[13px] font-bold text-night-900 shadow-[0_6px_18px_var(--color-shade)] transition duration-500 ease-soft sm:block ${
             coach ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
           }`}
         >
