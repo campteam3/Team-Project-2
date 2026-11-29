@@ -2,7 +2,7 @@
 
 // 받은 기념 메시지 화면 /gift/<번호> (FEEDBACK F1, 차명근)
 // 오너먼트 하나가 크게 떠 있고, 누르면 메시지가 열립니다. 아래에서 내 스노우볼에 달 수 있습니다.
-// 스노우볼이 없으면 만들기(/new?gift=), 있으면 로그인(/login?gift=)으로 가고, 거기서 다 끝나면 자동으로 달립니다.
+// "내 스노우볼에 달기"는 로그인(/login?gift=) → 내 스노우볼 목록에서 골라 달고, 스노우볼이 없으면 "아직 스노우볼이 없어요"로 만들기(/new?gift=) 뒤 자동으로 달립니다.
 
 import Link from "next/link";
 import { useRouteId } from "@/lib/route-id";
@@ -79,8 +79,9 @@ export default function GiftView() {
       hint={opened ? undefined : `${item.obj} 누르면 메시지가 열려요`}
       hintMobile={opened ? undefined : `${item.obj} 누르면 메시지가 열려요`}
       below={
-        <Link href={withGift("/login", gift.id)} className={linkClass}>
-          이미 스노우볼이 있어요
+        // 아직 스노우볼이 없으면 받은 장식의 주제로 바로 만들고, 다 만들면 그 장식이 달립니다
+        <Link href={withGift(kind === "christmas" ? "/new" : `/new?kind=${kind}`, gift.id)} className={linkClass}>
+          아직 스노우볼이 없어요
         </Link>
       }
     >
@@ -92,7 +93,9 @@ export default function GiftView() {
               메시지 열기
             </Button>
           )}
-          <ButtonLink href={withGift(kind === "christmas" ? "/new" : `/new?kind=${kind}`, gift.id)}>내 스노우볼에 달기</ButtonLink>
+          {/* 먼저 로그인 → 내 스노우볼 목록에서 골라 답니다. 목록 끝의 "＋ 만들기"로 새로 만들어 달 수도 있습니다 (차명근, 2026-11-29)
+              예전에는 바로 만들기(/new)로 가서, 이미 스노우볼이 있는 사람도 받을 때마다 새 스노우볼을 만들게 됐습니다 */}
+          <ButtonLink href={withGift("/login", gift.id)}>내 스노우볼에 달기</ButtonLink>
         </Dock>
       </div>
     </Stage>
