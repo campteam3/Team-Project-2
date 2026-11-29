@@ -28,7 +28,7 @@ function globeShareText(kind?: GlobeKind): ShareText {
   return { description: `스노우볼에 마음을 담은 ${item.obj} 달아 주세요.`, button: `${item.noun} 달러 가기`, text: `내 스노우볼에 ${item.obj} 달아 줘!` };
 }
 
-async function shareToKakao(url: string, title: string, share?: ShareText, kind?: GlobeKind): Promise<boolean> {
+export async function shareToKakao(url: string, title: string, share?: ShareText, kind?: GlobeKind): Promise<boolean> {
   if (await shareKakao(url, title, { ...share, kind })) return true;
   if (typeof navigator !== "undefined" && "share" in navigator) {
     try {
