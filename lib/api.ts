@@ -3,6 +3,7 @@
 // message 는 화면에 그대로 보여 줄 수 있는 안내 문구입니다.
 
 import { getSupabase } from "./supabase";
+import type { GlobeKind } from "./theme";
 
 export type Ornament = {
   id: string;
@@ -15,8 +16,10 @@ export type Ornament = {
 };
 
 export type Globe = {
-  nickname: string;
-  title: string;
+  nickname: string; // ID (주소 · 로그인). 같은 ID 로 테마마다 하나씩 있습니다
+  kind?: GlobeKind; // 테마 (크리스마스 · 생일 · 새해)
+  slot?: number; // 같은 ID · 같은 테마 안의 번호 (1, 2, …). 친구용 · 직장 동료용처럼 여러 개를 만들 수 있습니다
+  title: string; // 명판에 보이는 이름 (겹쳐도 됨)
   theme: Record<string, unknown>;
   created_at: string;
   ornaments: Ornament[];
@@ -45,12 +48,14 @@ export const SENDER_MAX = 20;
 export const NICKNAME_RULE = "한글, 영문, 숫자, _ , - 로 2~20자";
 
 const MESSAGES: Record<string, string> = {
-  invalid_nickname: `닉네임은 ${NICKNAME_RULE}로 정해 주세요.`,
-  nickname_taken: "이미 쓰고 있는 닉네임이에요. 다른 닉네임을 정해 주세요.",
+  invalid_nickname: `ID는 ${NICKNAME_RULE}로 정해 주세요.`,
+  nickname_taken: "이미 쓰는 ID예요. 내 ID라면 처음 만들 때의 비밀번호를 적어 주세요.",
+  too_many_globes: "한 ID로는 스노우볼을 20개까지 만들 수 있어요.",
+  locked: "비밀번호를 여러 번 틀려서 잠겼어요. 10분 뒤에 다시 시도해 주세요.",
   invalid_title: "스노우볼 이름은 30자 안으로 정해 주세요.",
   invalid_password_format: "비밀번호는 4자 이상으로 정해 주세요.",
   invalid_theme: "꾸미기 값을 저장하지 못했어요.",
-  globe_not_found: "스노우볼을 찾지 못했어요. 닉네임을 다시 확인해 주세요.",
+  globe_not_found: "스노우볼을 찾지 못했어요. ID를 다시 확인해 주세요.",
   invalid_sender_name: `이름을 1~${SENDER_MAX}자로 적어 주세요.`,
   invalid_message: `메시지를 1~${MESSAGE_MAX}자로 적어 주세요.`,
   invalid_shape: "장식 모양을 다시 골라 주세요.",
@@ -88,23 +93,35 @@ export const isNicknameAvailable = (nickname: string) =>
   call<boolean>("is_nickname_available", { p_nickname: nickname });
 
 // theme: 꾸미기 값 (예: { tree: "green", prop: "star", base: "red", snow: "white" }). 값 목록은 lib/theme.ts
-export const createGlobe = (
+// 같은 ID 로 스노우볼을 더할 때(다른 테마든 같은 테마든)는 처음 만든 비밀번호가 맞아야 합니다. 실패하면 nickname_taken(비밀번호가 다름) · too_many_globes · locked
+export async function createGlobe(
   nickname: string,
   password: string,
   title?: string,
   theme?: Record<string, unknown>,
-) =>
-  call<{ nickname: string; owner_token: string }>("create_globe", {
+): Promise<Result<{ nickname: string; kind: GlobeKind; slot: number; owner_token: string }>> {
+  const result = await call<{ ok: boolean; reason?: string; nickname: string; kind: GlobeKind; slot: number; owner_token: string }>("create_globe", {
     p_nickname: nickname,
     p_password: password,
     p_title: title?.trim() || null,
     p_theme: theme ?? null,
   });
+  if (result.ok && result.data.ok === false) return fail(result.data.reason ?? "network");
+  return result;
+}
 
 export const openGlobe = (nickname: string, password: string) =>
   call<OpenResult>("open_globe", { p_nickname: nickname, p_password: password });
 
-export const getGlobe = (nickname: string) => call<Globe | null>("get_globe", { p_nickname: nickname });
+// kind 를 안 주면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 (예전 링크용)
+export const getGlobe = (nickname: string, kind?: GlobeKind | null, slot?: number | null) =>
+  call<Globe | null>("get_globe", { p_nickname: nickname, p_kind: kind ?? null, p_slot: slot ?? null });
+
+// ID + 비밀번호로 그 ID 의 스노우볼 목록과 각 주인 토큰을 받습니다 (내 스노우볼 목록)
+export type AccountGlobe = { kind: GlobeKind; slot: number; title: string; theme: Record<string, unknown>; ornament_count: number; owner_token: string };
+export type AccountResult = { ok: true; nickname: string; globes: AccountGlobe[] } | Exclude<OpenResult, { ok: true }>;
+export const openAccount = (nickname: string, password: string) =>
+  call<AccountResult>("open_account", { p_nickname: nickname, p_password: password });
 
 // shape: 오너먼트 모양 ("ball" · "star" · "heart" · "cane" · "gift"). 값 목록은 lib/snowglobe.ts 의 ORNAMENT_SHAPES
 export const addOrnament = (
@@ -113,6 +130,8 @@ export const addOrnament = (
   message: string,
   color: string,
   shape?: string,
+  kind?: GlobeKind | null,
+  slot?: number | null,
 ) =>
   call<Ornament>("add_ornament", {
     p_nickname: nickname,
@@ -120,10 +139,13 @@ export const addOrnament = (
     p_message: message,
     p_color: color,
     p_shape: shape ?? "ball",
+    p_kind: kind ?? null,
+    p_slot: slot ?? null,
   });
 
-export const getMessages = (nickname: string, ownerToken: string) =>
-  call<Ornament[]>("get_messages", { p_nickname: nickname, p_owner_token: ownerToken });
+// kind 를 주면 그 테마의 토큰일 때만 읽습니다 (같은 ID 의 다른 테마 토큰은 invalid_owner_token)
+export const getMessages = (nickname: string, ownerToken: string, kind?: GlobeKind | null, slot?: number | null) =>
+  call<Ornament[]>("get_messages", { p_nickname: nickname, p_owner_token: ownerToken, p_kind: kind ?? null, p_slot: slot ?? null });
 
 export const deleteOrnament = (nickname: string, ownerToken: string, ornamentId: string) =>
   call<boolean>("delete_ornament", {

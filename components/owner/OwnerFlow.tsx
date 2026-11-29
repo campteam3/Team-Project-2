@@ -48,43 +48,53 @@ export default function OwnerFlow() {
     setPart(themeParts(kind)[0].key);
     setStep("customize");
   }
-  const [nickname, setNickname] = useState("");
+  const [nickname, setNickname] = useState(""); // 명판에 새길 닉네임 (겹쳐도 됨)
+  // ID: 주소 · 로그인에 쓰는 나만의 값. 내 스노우볼 목록에서 다른 테마를 만들러 오면 그 ID 를 채워 둡니다 (/new?kind=birthday&id=아이디). 차명근
+  const [loginId, setLoginId] = useState(() => search.get("id") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState("");
+  const [created, setCreated] = useState(""); // 만든 스노우볼의 ID
+  const [createdName, setCreatedName] = useState(""); // 명판 이름 ("○○의 스노우볼")
+  const [createdSlot, setCreatedSlot] = useState(1); // 같은 테마의 몇 번째 스노우볼인지
   const [notice, say] = useNotice();
 
   const submit = async () => {
     if (busy) return;
     const name = nickname.trim();
+    const id = loginId.trim();
     if (!name) return setError("받침대 명판에 닉네임을 적어 주세요.");
-    if (!NICKNAME_PATTERN.test(name)) return setError(`닉네임은 ${NICKNAME_RULE}로 정해 주세요.`);
+    if (!id) return setError("나만의 ID를 정해 주세요.");
+    if (!NICKNAME_PATTERN.test(id)) return setError(`ID는 ${NICKNAME_RULE}로 정해 주세요.`);
+    const title = `${name}의 스노우볼`;
     if (password.length < 4) return setError("비밀번호는 4자 이상으로 적어 주세요.");
 
     setError("");
     if (preview) {
-      setCreated(name.toLowerCase());
+      setCreated(id.toLowerCase());
+      setCreatedName(title);
       return setStep("share");
     }
 
     setBusy(true);
-    // 꾸민 값(트리 · 소품 · 받침대 · 눈)을 함께 저장합니다 (#10, PR #13). 이름은 비워서 닉네임이 이름이 됩니다.
-    const result = await createGlobe(name, password, undefined, theme);
+    // 꾸민 값(트리 · 소품 · 받침대 · 눈)을 함께 저장합니다 (#10, PR #13). 명판 이름은 "닉네임의 스노우볼", ID 는 주소 · 로그인용입니다
+    const result = await createGlobe(id, password, title, theme);
     if (!result.ok) {
       setBusy(false);
       return setError(result.message);
     }
-    saveOwnerToken(result.data.nickname, result.data.owner_token);
+    saveOwnerToken(result.data.nickname, result.data.owner_token, kind, result.data.slot);
+    setCreatedSlot(result.data.slot ?? 1);
     setPassword("");
     // 받은 오너먼트를 먼저 달고 완성 화면으로 갑니다. 스노우볼은 이미 만들어졌으므로 달지 못해도 완성 화면으로 가고, 다시 달기 버튼을 남깁니다
-    if (gift) await attachGift(result.data.nickname, result.data.owner_token);
+    if (gift) await attachGift(result.data.nickname, result.data.owner_token, result.data.slot);
     setBusy(false);
     setCreated(result.data.nickname);
+    setCreatedName(title);
     setStep("share");
   };
 
-  const attachGift = async (name: string, token: string) => {
+  const attachGift = async (name: string, token: string, slot = createdSlot) => {
     if (!gift) return;
     const added = await addGiftToGlobe(gift, name, token);
     if (!added.ok) {
@@ -92,13 +102,13 @@ export default function OwnerFlow() {
       return say(added.message);
     }
     setGiftFailed(false);
-    const globe = await getGlobe(name);
+    const globe = await getGlobe(name, kind, slot);
     if (globe.ok && globe.data) setGiftOrnaments(globe.data.ornaments);
     say(added.data.already ? "이미 달려 있어요" : `받은 ${item.obj} 달았어요`);
   };
 
   const retryGift = async () => {
-    const token = loadOwnerToken(created);
+    const token = loadOwnerToken(created, kind, createdSlot);
     if (!token || busy) return;
     setBusy(true);
     await attachGift(created, token);
@@ -141,6 +151,8 @@ export default function OwnerFlow() {
       >
         <div key={step} className="flex w-full animate-rise justify-center">
           <NameplateForm
+            loginId={loginId}
+            onLoginId={setLoginId}
             password={password}
             onPassword={setPassword}
             nickname={nickname}
@@ -157,7 +169,7 @@ export default function OwnerFlow() {
     );
   }
 
-  const url = globeShareUrl(created);
+  const url = globeShareUrl(created, kind, createdSlot);
   return (
     <Stage
       theme={theme}
@@ -165,9 +177,9 @@ export default function OwnerFlow() {
       ornaments={giftOrnaments}
       subtitle={`링크를 보내면 친구들이 ${item.noun}에 마음을 담아 달아 줘요`}
       notice={notice}
-      saveAs={`${created}의 스노우볼`}
+      saveAs={createdName}
       onNotice={say}
-      plateText={`${created}의 스노우볼`}
+      plateText={createdName}
       below={
         <div className="contents">
           {giftFailed && (
@@ -181,7 +193,7 @@ export default function OwnerFlow() {
             </button>
           )}
         <Link
-          href={globePath(created)}
+          href={globePath(created, kind, createdSlot)}
           className="pointer-events-auto -my-1.5 inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-medium text-ink-sub hover:text-ink"
         >
           내 스노우볼 보기
@@ -192,7 +204,7 @@ export default function OwnerFlow() {
     >
       {/* 휴대폰에서는 링크 주소를 따로 보여 주지 않습니다. 복사 · 카카오톡 버튼이면 충분합니다 (FEEDBACK C5). 넓은 화면은 도크 안에 주소가 보입니다 */}
       <div key={step} className="flex w-full animate-rise flex-col items-center gap-3">
-        <ShareDock url={url} title={`${created}의 스노우볼`} onNotice={say} kind={kind} />
+        <ShareDock url={url} title={createdName} onNotice={say} kind={kind} />
       </div>
     </Stage>
   );

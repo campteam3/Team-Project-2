@@ -2,7 +2,8 @@
 
 // 03 정보 입력 (시안 C = 시안 B 의 03: 받침대 명판이 곧 닉네임 입력칸)
 //  - NameplateInput: 3D 받침대 명판 위치에 붙는 닉네임 입력칸 (Stage 의 plate 로 넘깁니다)
-//  - NameplateForm: 받침대 아래 비밀번호 · 안내 · 버튼
+//  - NameplateForm: 받침대 아래 ID · 비밀번호 · 안내 · 버튼
+// 닉네임은 명판에 새겨지는 이름이라 겹쳐도 되고, ID 는 주소 · 로그인에 쓰는 나만의 값입니다(같은 ID 로 테마마다 하나씩). 차명근
 // 두 부분은 화면에서 떨어져 있지만 form 속성("owner-form")으로 하나의 폼입니다.
 // 키보드가 올라오면(kb:) 이름표 · 안내 글을 숨겨, 명판 · 비밀번호 · 버튼이 보이는 영역 안에 들어오게 합니다.
 
@@ -32,7 +33,7 @@ export function NameplateInput({
   value,
   onChange,
   prompt = "여기에 닉네임을 새겨 주세요",
-  srLabel = "닉네임 (친구에게 보낼 링크가 돼요)",
+  srLabel = "닉네임 (명판에 새겨져요)",
 }: InputProps) {
   // 닉네임이 길어지면 글자를 줄여 명판 안에 다 보이게 합니다 (최대 20자)
   const size = value.length > 14 ? "text-[13px]" : value.length > 8 ? "text-[15px]" : "text-lg";
@@ -65,7 +66,7 @@ export function NameplateInput({
             maxLength={20}
             size={1}
             autoFocus
-            autoComplete="username"
+            autoComplete="nickname"
             autoCapitalize="none"
             spellCheck={false}
             placeholder={PLACEHOLDER}
@@ -81,28 +82,47 @@ export function NameplateInput({
 }
 
 type FormProps = {
+  loginId: string; // ID (주소 · 로그인)
+  onLoginId: (value: string) => void;
   password: string;
   onPassword: (value: string) => void;
-  nickname: string;
+  nickname?: string;
   error: string;
   busy: boolean;
   onBack: () => void;
   onSubmit: () => void;
 };
 
-export default function NameplateForm({ password, onPassword, nickname, error, busy, onBack, onSubmit }: FormProps) {
+export default function NameplateForm({ loginId, onLoginId, password, onPassword, error, busy, onBack, onSubmit }: FormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
   };
-  const shown = nickname.trim() || "닉네임";
+  const shown = loginId.trim().toLowerCase() || "ID";
 
   return (
-    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3">
+    // 입력칸 뒤에 반투명 카드: 생일처럼 밝은 배경에서도 글자가 읽히게. 테마의 바탕색(night-900)을 써서 밤 테마는 짙은 회색, 생일은 밝은 회색이 됩니다 (차명근)
+    <form id={FORM_ID} onSubmit={submit} noValidate className="pointer-events-auto flex w-full max-w-[480px] flex-col items-center gap-3 rounded-3xl bg-night-900/85 px-4 py-4 backdrop-blur-md">
+      {/* ID: 주소 · 로그인에 쓰는 나만의 값. 같은 ID 로 테마(크리스마스 · 생일 · 새해)마다 하나씩 만들 수 있습니다 (차명근) */}
+      <label className={`${COLUMN} flex flex-col gap-2`}>
+        <span className="text-sm font-medium text-ink kb:sr-only sm:sr-only">
+          ID <span className="font-normal">(링크와 로그인에 써요)</span>
+        </span>
+        <input
+          value={loginId}
+          onChange={(e) => onLoginId(e.target.value)}
+          maxLength={20}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="나만의 고유 ID 설정"
+          className="h-12 w-full rounded-full border border-ink/45 bg-night-900/85 px-5 text-base text-ink shadow-[0_6px_20px_rgba(0,0,0,0.45)] outline-none backdrop-blur-md placeholder:text-ink-sub focus:border-ink focus:ring-2 focus:ring-ink"
+        />
+      </label>
       <label className={`${COLUMN} flex flex-col gap-2`}>
         {/* 넓은 화면에서는 이 자리가 받침대 위라 글자가 묻혀서, 이름표는 휴대폰에서만 보이고 칸 안 안내로 대신합니다 */}
         <span className="text-sm font-medium text-ink kb:sr-only sm:sr-only">
-          비밀번호 <span className="font-normal text-ink-sub">(4자 이상)</span>
+          비밀번호 <span className="font-normal">(4자 이상)</span>
         </span>
         <input
           type="password"
@@ -116,10 +136,14 @@ export default function NameplateForm({ password, onPassword, nickname, error, b
         />
       </label>
 
-      <p className="text-balance text-center text-[13px] leading-[1.6] text-ink-sub kb:hidden">
-        닉네임이 그대로 링크가 돼요 · …/globe/{shown}
+      {/* 안내 문구: 꼭 읽어야 하는 내용이라 본문 색 · 15px 로 또렷하게 (앱인토스 사용 피드백: 글자가 작고 흐려 읽기 어려움).
+          글자가 커져도 좁은 휴대폰에서 줄이 늘지 않게 둘째 줄을 줄였습니다. 번들에서는 링크가 …/globe/ID 모양이 아니라 그 표기를 뺍니다 (차명근) */}
+      <p className="text-balance text-center text-[15px] leading-[1.6] text-ink kb:hidden">
+        {IS_AIT ? "ID는 로그인할 때 써요" : `ID가 그대로 링크가 돼요 · …/globe/${shown}`}
         <br />
-        비밀번호는 잊으면 다시 찾을 수 없으니 꼭 기억해 주세요
+        같은 ID와 비밀번호로 더 만들 수 있어요
+        <br />
+        비밀번호는 잊으면 찾을 수 없어요
       </p>
 
       <p role="alert" className="min-h-5 text-center text-sm text-danger kb:min-h-0">

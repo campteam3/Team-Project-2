@@ -103,11 +103,12 @@
 | 함수 | 누가 | 하는 일 | 돌려주는 값 |
 | --- | --- | --- | --- |
 | `is_nickname_available(p_nickname)` | 누구나 | 닉네임을 쓸 수 있는지 확인 | `true` / `false` |
-| `create_globe(p_nickname, p_password, p_title?, p_theme?)` | 누구나 | 스노우볼 만들기 | `{ nickname, owner_token }` |
+| `create_globe(p_nickname, p_password, p_title?, p_theme?)` | 누구나 | 스노우볼 만들기. `p_nickname` 은 ID, 테마는 `p_theme.kind`. 이미 있는 ID 면 처음 비밀번호가 맞을 때 그 ID 에 하나 더(같은 테마면 다음 번호 slot). 한 ID 20개까지 (2026-11-29) | `{ ok: true, nickname, kind, slot, owner_token }` 또는 `{ ok: false, reason: nickname_taken | too_many_globes | locked }` |
+| `open_account(p_nickname, p_password)` | 누구나 | ID + 비밀번호로 그 ID 의 스노우볼 목록과 각 주인 토큰 (내 스노우볼 목록) | `{ ok: true, nickname, globes: [{ kind, slot, title, theme, ornament_count, owner_token }] }` 또는 열기 결과의 실패와 같음 |
 | `open_globe(p_nickname, p_password)` | 누구나 | 닉네임 + 비밀번호로 홈 열기 | 아래 "열기 결과" 참고 |
-| `get_globe(p_nickname)` | 누구나 | 스노우볼과 오너먼트 목록 (**메시지 내용 없음**) | `{ nickname, title, theme, created_at, ornaments: [...] }` 또는 `null` |
-| `add_ornament(p_nickname, p_sender_name, p_message, p_shape?, p_color?, p_position?)` | 누구나 | 오너먼트와 메시지 달기 | 방금 단 오너먼트 (메시지 내용 없음) |
-| `get_messages(p_nickname, p_owner_token)` | 주인 | 메시지 내용까지 포함한 목록 | `[{ id, sender_name, message, shape, color, position, created_at }]` |
+| `get_globe(p_nickname, p_kind?, p_slot?)` | 누구나 | 스노우볼과 오너먼트 목록 (**메시지 내용 없음**). 테마를 안 주면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 | `{ nickname, kind, slot, title, theme, created_at, ornaments: [...] }` 또는 `null` |
+| `add_ornament(p_nickname, p_sender_name, p_message, p_shape?, p_color?, p_position?, p_kind?, p_slot?)` | 누구나 | 오너먼트와 메시지 달기 (그 테마의 스노우볼에) | 방금 단 오너먼트 (메시지 내용 없음) |
+| `get_messages(p_nickname, p_owner_token, p_kind?, p_slot?)` | 주인 | 메시지 내용까지 포함한 목록 | `[{ id, sender_name, message, shape, color, position, created_at }]` |
 | `update_globe(p_nickname, p_owner_token, p_title?, p_theme?)` | 주인 | 이름 · 꾸미기 변경 | 바뀐 스노우볼 |
 | `delete_ornament(p_nickname, p_owner_token, p_ornament_id)` | 주인 | 오너먼트 하나 삭제 | 지웠으면 `true` |
 | `close_globe(p_owner_token)` | 주인 | 이 기기의 주인 토큰 없애기 (닫기) | 없앴으면 `true` |
