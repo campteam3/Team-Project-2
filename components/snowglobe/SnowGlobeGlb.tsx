@@ -1144,7 +1144,47 @@ const MATERIAL_TUNES: Record<string, Tune> = {
     material.emissiveIntensity = 1.9;
   },
   // 과자집(W_GH_*)은 따로 다듬지 않습니다. Blender 에서 선물 상자와 같은 재질 값(거칠기 0.36, 얇은 코팅)을 주어 그대로 씁니다.
+  // 산타: 루돌프와 같은 재질 (매끈하고 은은한 윤기 + 밤 조명에서 칙칙해지지 않게 제 색으로 조금 밝힘, 눈은 유리알 코팅). 이민정
+  W_Santa_Red: (material) => santaSatin(material, "#9c1f27", 0.4),
+  W_Santa_Glove: (material) => santaSatin(material, "#8f1c24", 0.4),
+  W_Santa_White: (material) => santaSatin(material, "#8a8070", 0.35),
+  W_Santa_Skin: (material) => santaSatin(material, "#a8705c", 0.38),
+  W_Santa_Blush: (material) => santaSatin(material, "#c9566a", 0.5),
+  W_Santa_Nose: (material) => santaSatin(material, "#c0645e", 0.45),
+  W_Santa_Mouth: (material) => santaSatin(material, "#8f2028", 0.35),
+  W_Santa_Belt: (material) => makeSatin(material),
+  W_Santa_Boot: (material) => makeSatin(material),
+  W_Santa_Eye: (material) => {
+    material.roughness = 0.08;
+    material.metalness = 0;
+    material.envMapIntensity = 1.2;
+    if (material instanceof THREE.MeshPhysicalMaterial) {
+      material.clearcoat = 1;
+      material.clearcoatRoughness = 0.04;
+    }
+  },
+  // 버클은 금속감을 남깁니다
+  W_Santa_Gold: (material) => makeGold(material, 0.28),
+  // 썰매 · 우체통 (W_Santa_* 재질도 함께 씀): 산타 · 루돌프와 같은 윤기 + 제 색으로 조금 밝힘
+  W_Prop_Green: (material) => santaSatin(material, "#1c5a37", 0.35),
+  W_Prop_Cream: (material) => santaSatin(material, "#8f8068", 0.35),
+  W_Prop_Holly: (material) => santaSatin(material, "#245c31", 0.35),
+  W_Prop_HollyDark: (material) => santaSatin(material, "#163d22", 0.3),
+  W_Prop_RibbonRed: (material) => santaSatin(material, "#6e0b12", 0.4),
+  // 썰매 가랜드의 꼬마전구: 따뜻하게 스스로 빛남
+  W_Prop_Light: (material) => {
+    makeSatin(material);
+    material.emissive.set("#ffc451");
+    material.emissiveIntensity = 1.6;
+  },
 };
+
+// 산타 재질: 루돌프(W_RD_Fur 등)와 같은 윤기 · 스스로 밝힘
+function santaSatin(material: THREE.MeshStandardMaterial, glow: string, intensity: number) {
+  makeSatin(material);
+  material.emissive.set(glow);
+  material.emissiveIntensity = intensity;
+}
 
 // 전구 줄의 색. 따뜻한 흰빛이 많고, 사이사이 여러 색이 섞입니다. 뒤의 수는 밝기입니다.
 const BULB_COLORS: [string, number][] = [
@@ -1782,7 +1822,8 @@ type ExtraLook = { showReindeer?: boolean; showGingerHouse?: boolean; reindeerAs
 // 바닥 눈의 높이가 어느 방향이든 거의 같아서(차이 1cm 안쪽) 돌리기만 해도 바닥에 그대로 앉고, 트리 · 유리와의 거리도 그대로입니다.
 // 돌린 만큼 몸도 함께 돌아서, 뒤에서 봐도 바깥을 바라보고 서 있습니다. (Blender 에서 앞 · 옆 · 뒤 · 위로 확인, 이민정)
 const REINDEER_ASIDE = THREE.MathUtils.degToRad(-67); // 왼쪽 옆 (눈사람의 왼쪽 뒤)
-const HOUSE_ASIDE = THREE.MathUtils.degToRad(88); // 오른쪽 뒤 (선물 상자 묶음의 뒤)
+// 오른쪽 뒤 (선물 상자 묶음의 뒤). 오른쪽 옆에 썰매(산타 대신)가 들어갈 자리를 남기려고 88 → 100도로 조금 더 뒤로 옮김 (이민정, 2026-11-29)
+const HOUSE_ASIDE = THREE.MathUtils.degToRad(100);
 
 // 추가 소품: 루돌프 · 과자집. 이 컴포넌트를 그릴 때에만 props.glb 를 내려받습니다.
 // 모델 파일에는 앞자리(루돌프는 눈사람 자리, 과자집은 선물 자리)에 놓여 있습니다. 그 자리에 눈사람 · 선물 상자가 있으면(reindeerAside · houseAside) 옆 · 뒤 자리로 옮깁니다.
@@ -1821,6 +1862,63 @@ export function GlobeExtras({ showReindeer = false, showGingerHouse = false, rei
     return copy;
   }, [scene, showReindeer, showGingerHouse, reindeerAside, houseAside]);
 
+  return <primitive object={model} />;
+}
+
+// 산타 (크리스마스 꾸미기 소품, 이민정). 원본은 design/blender/snowglobe.blend 의 Santa, 만드는 스크립트는 scripts/blender/santa.py,
+// 내보내는 스크립트는 scripts/blender/export_santa.py 입니다. 트리 오른쪽 옆(앞 오른쪽 선물 자리와 과자집이 비켜 가는 자리 사이)에
+// 놓여 있어 다른 소품과 겹치지 않고, 트리 앞 메시지 장식도 가리지 않습니다. 고른 사람만 santa.glb 를 내려받습니다.
+const SANTA_URL = "/models/santa.glb";
+
+// 루돌프와 같은 재질로 다듬습니다 (MATERIAL_TUNES 의 W_Santa_* · W_Prop_*). 루돌프 모델처럼 코팅(clearcoat)을 쓰려면
+// MeshPhysicalMaterial 이어야 해서, 코팅 정보가 없는 santa.glb · props2.glb 의 재질을 바꿔 끼웁니다.
+function tunePropMaterials(root: THREE.Object3D) {
+  const tuned = new Map<string, THREE.MeshPhysicalMaterial>();
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const source = mesh.material as THREE.MeshStandardMaterial;
+    const name = source.name.replace(/\.\d+$/, "");
+    let next = tuned.get(name);
+    if (!next) {
+      next = new THREE.MeshPhysicalMaterial({ name, color: source.color.clone(), roughness: source.roughness, metalness: source.metalness });
+      MATERIAL_TUNES[name]?.(next);
+      tuned.set(name, next);
+    }
+    mesh.material = next;
+  });
+}
+
+export function GlobeSanta() {
+  const { scene } = useGLTF(SANTA_URL);
+  const model = useMemo(() => {
+    const copy = scene.clone(true);
+    tunePropMaterials(copy);
+    return copy;
+  }, [scene]);
+  return <primitive object={model} />;
+}
+
+// 선물 실은 썰매(루돌프 대신) · 산타 우체통(과자집 대신) (크리스마스 꾸미기 소품, 이민정). 원본은 design/blender/snowglobe.blend 의
+// Sleigh · Mailbox, 만드는 스크립트는 scripts/blender/christmas_props2.py, 내보내는 스크립트는 scripts/blender/export_props2.py 입니다.
+// 썰매(산타 대신)는 트리 오른쪽 옆 산타 자리(바깥을 보며 대각선으로 살짝 틀어 둠), 우체통(루돌프 대신)은 트리 왼쪽 옆에 고정되어 있고,
+// 정면이 스노우볼 바깥을 봅니다 (돌려도 뒷면이 바깥으로 보이지 않음). 다른 소품이 켜져 있어도 옮기지 않습니다.
+// 고른 사람만 props2.glb 를 내려받습니다.
+const PROPS2_URL = "/models/props2.glb";
+
+type Extras2Look = { showSleigh?: boolean; showMailbox?: boolean };
+
+export function GlobeExtras2({ showSleigh = false, showMailbox = false }: Extras2Look) {
+  const { scene } = useGLTF(PROPS2_URL);
+  const model = useMemo(() => {
+    const copy = scene.clone(true);
+    tunePropMaterials(copy);
+    for (const child of copy.children) {
+      if (child.name.startsWith("w_Sleigh")) child.visible = showSleigh;
+      if (child.name.startsWith("w_Mailbox")) child.visible = showMailbox;
+    }
+    return copy;
+  }, [scene, showSleigh, showMailbox]);
   return <primitive object={model} />;
 }
 
