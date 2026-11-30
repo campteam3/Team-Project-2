@@ -18,9 +18,11 @@ export const SUNRISE_IMAGES = {
 };
 
 // 생일 스노우볼의 배경: 파란 하늘 · 구름 · 은박 별, 좌우의 파스텔 풍선 (김미영이 GPT 로 만든 그림, 원본은 design/backgrounds/birthday-*.png)
+// 휴대폰 그림은 스노우볼 뒤가 비어 보이게 풍선을 위쪽 양끝으로 옮기고 가장자리에 리본을 늘어뜨린 v2 (이민정, 2026-11-30.
+// 원본 design/backgrounds/birthday-mobile-v2.png). 휴대폰에서는 그림 양옆이 각각 약 9% 잘려 보입니다
 export const BIRTHDAY_IMAGES = {
   web: { url: "/backgrounds/birthday-web.webp", aspect: 1672 / 941 },
-  mobile: { url: "/backgrounds/birthday-mobile.webp", aspect: 941 / 1672 },
+  mobile: { url: "/backgrounds/birthday-mobile-v2.webp", aspect: 941 / 1671 },
 };
 
 // 배경 그림의 종류: 눈 내린 마을(기본) · 일출(새해) · 생일 파티

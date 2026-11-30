@@ -1,0 +1,17 @@
+<!-- 꾸미기 소품 아이콘 · 새해 눈 쌓인 소나무 + 까치 (다른 소품 아이콘과 같은 납작한 두 톤 그림) · 이민정 -->
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M44 88C46 78 40 72 46 62C50 55 44 50 48 42" stroke="#7E4A32" stroke-width="8" stroke-linecap="round"/>
+<path d="M46 62C56 60 64 62 70 66M47 52C40 50 33 52 26 56" stroke="#7E4A32" stroke-width="5" stroke-linecap="round"/>
+<path d="M30 42C30 34 38 30 48 30C58 30 68 34 68 42C68 46 64 48 58 48H38C33 48 30 46 30 42Z" fill="#2F6E4A"/>
+<path d="M12 58C12 52 18 49 26 49C34 49 40 52 40 58C40 61 37 63 33 63H18C14 63 12 61 12 58Z" fill="#2F6E4A"/>
+<path d="M56 68C56 62 63 59 72 59C81 59 88 62 88 68C88 71 85 73 81 73H62C58 73 56 71 56 68Z" fill="#2F6E4A"/>
+<path d="M33 38C33 33 40 31 48 31C56 31 64 33 65 38C60 37 55 39 48 38C41 37 37 39 33 38Z" fill="#F5F1EA"/>
+<path d="M15 55C16 51 21 50 26 50C32 50 37 52 37 55C33 54 30 56 26 55C21 54 18 56 15 55Z" fill="#F5F1EA"/>
+<path d="M59 65C60 61 66 60 72 60C79 60 85 62 85 65C80 64 76 66 72 65C66 64 62 66 59 65Z" fill="#F5F1EA"/>
+<ellipse cx="52" cy="23" rx="7" ry="5" fill="#1E2026"/>
+<circle cx="58" cy="19" r="4" fill="#1E2026"/>
+<path d="M62 19L67 18" stroke="#1E2026" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="53" cy="25" rx="4" ry="2.6" fill="#F5F3EE"/>
+<path d="M46 24L36 28" stroke="#2B4C9A" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M27 88H65" stroke="#F5F1EA" stroke-width="5" stroke-linecap="round"/>
+</svg>

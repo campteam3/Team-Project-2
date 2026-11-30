@@ -14,7 +14,7 @@ export const OG_IMAGE = { url: "/opengraph-image.jpg?v=2", width: 1200, height: 
 // 주제별 미리보기 이미지 (이민정). 생일 · 새해 스노우볼 링크는 그 주제의 스노우볼 그림으로 보여 줍니다.
 // 그림은 public/og/ 에 있고, 첫 화면의 그 주제 스노우볼을 정면에서 찍었습니다(명판 "내 스노우볼", 글자 없음, 1200 × 630).
 // 바꿀 때는 위의 OG_IMAGE 처럼 주소 끝의 숫자(?v=1)를 하나 올려 주세요.
-const KIND_OG: Record<string, string> = { birthday: "/og/birthday.jpg?v=1", newyear: "/og/newyear.jpg?v=1" };
+const KIND_OG: Record<string, string> = { birthday: "/og/birthday.jpg?v=2", newyear: "/og/newyear.jpg?v=2" }; // v2: 2026-11-30 지금 모습으로 다시 찍음
 export const ogImageFor = (kind?: string) => (kind && KIND_OG[kind] ? { ...OG_IMAGE, url: KIND_OG[kind] } : OG_IMAGE);
 
 // 미리보기 이미지 주소는 항상 실제 배포 주소를 가리키게 합니다.
