@@ -104,6 +104,9 @@
 | --- | --- | --- | --- |
 | `is_nickname_available(p_nickname)` | 누구나 | 닉네임을 쓸 수 있는지 확인 | `true` / `false` |
 | `create_globe(p_nickname, p_password, p_title?, p_theme?)` | 누구나 | 스노우볼 만들기. `p_nickname` 은 ID, 테마는 `p_theme.kind`. 이미 있는 ID 면 처음 비밀번호가 맞을 때 그 ID 에 하나 더(같은 테마면 다음 번호 slot). 한 ID 20개까지 (2026-11-29) | `{ ok: true, nickname, kind, slot, owner_token }` 또는 `{ ok: false, reason: nickname_taken | too_many_globes | locked }` |
+| `create_globe_toss(p_nickname, p_toss_key, p_title?, p_theme?)` | 누구나 | 앱인토스 번들 전용. 비밀번호 없이 만들고 주인 키(토스 식별키 또는 기기 값)에 묶음. 이미 있는 ID 는 같은 주인 키에 묶여 있어야 더 만들 수 있음 (토스 앱은 자체 로그인 금지, 2026-11-30) | `create_globe` 와 같음 (`reason: nickname_taken | too_many_globes`) |
+| `link_toss(p_owner_token, p_toss_key)` | 이 기기의 주인 | 예전에 ID + 비밀번호로 만든 스노우볼을 주인 키에 묶기 (그 ID 의 묶이지 않은 스노우볼 전부) | `{ ok: true, nickname, linked }` 또는 `{ ok: false, reason: invalid_owner_token }` |
+| `open_toss(p_toss_key)` | 주인 키를 가진 사람 | 주인 키에 묶인 스노우볼 목록(여러 ID 가능)과 각 주인 토큰 | `{ ok: true, globes: [{ nickname, kind, slot, title, theme, ornament_count, owner_token }] }` |
 | `open_account(p_nickname, p_password)` | 누구나 | ID + 비밀번호로 그 ID 의 스노우볼 목록과 각 주인 토큰 (내 스노우볼 목록) | `{ ok: true, nickname, globes: [{ kind, slot, title, theme, ornament_count, owner_token }] }` 또는 열기 결과의 실패와 같음 |
 | `open_globe(p_nickname, p_password)` | 누구나 | 닉네임 + 비밀번호로 홈 열기 | 아래 "열기 결과" 참고 |
 | `get_globe(p_nickname, p_kind?, p_slot?)` | 누구나 | 스노우볼과 오너먼트 목록 (**메시지 내용 없음**). 테마를 안 주면 크리스마스를 먼저, 없으면 그 ID 의 첫 스노우볼 | `{ nickname, kind, slot, title, theme, created_at, ornaments: [...] }` 또는 `null` |

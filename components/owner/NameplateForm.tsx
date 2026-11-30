@@ -121,6 +121,8 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
           className="h-12 w-full rounded-full border border-ink/45 bg-night-900/85 px-5 text-base text-ink shadow-[0_6px_20px_rgba(0,0,0,0.45)] outline-none backdrop-blur-md placeholder:text-ink-sub focus:border-ink focus:ring-2 focus:ring-ink"
         />
       </label>
+      {/* 앱인토스 번들은 비밀번호 칸이 없습니다: 토스 앱에서는 자체 로그인을 쓸 수 없어 토스 계정으로 묶습니다 (검수 반려, 차명근 2026-11-30) */}
+      {IS_AIT ? null : (
       <label className={`${COLUMN} flex flex-col gap-2`}>
         {/* 넓은 화면에서는 이 자리가 받침대 위라 글자가 묻혀서, 이름표는 휴대폰에서만 보이고 칸 안 안내로 대신합니다 */}
         <span className="sr-only">
@@ -137,13 +139,23 @@ export default function NameplateForm({ loginId, onLoginId, password, onPassword
           className="h-12 w-full rounded-full border border-ink/45 bg-night-900/85 px-5 text-base text-ink shadow-[0_6px_20px_rgba(0,0,0,0.45)] outline-none backdrop-blur-md placeholder:text-ink-sub focus:border-ink focus:ring-2 focus:ring-ink"
         />
       </label>
+      )}
 
       {/* 안내 문구: 꼭 읽어야 하는 내용이라 본문 색 · 15px 로 또렷하게 (앱인토스 사용 피드백: 글자가 작고 흐려 읽기 어려움).
           글자가 커져도 좁은 휴대폰에서 줄이 늘지 않게 둘째 줄을 줄였습니다. 번들에서는 링크가 …/globe/ID 모양이 아니라 그 표기를 뺍니다 (차명근) */}
       <p className="text-balance text-center text-[15px] leading-[1.6] text-ink kb:hidden">
-        <span className="block [@media(max-height:760px)]:hidden">{IS_AIT ? "ID는 로그인할 때 써요" : `ID가 그대로 링크가 돼요 · …/globe/${shown}`}</span>
-        <span className="block [@media(max-height:760px)]:hidden">같은 ID와 비밀번호로 더 만들 수 있어요</span>
-        <span className="block">비밀번호는 잊으면 찾을 수 없어요</span>
+        {IS_AIT ? (
+          <>
+            <span className="block [@media(max-height:760px)]:hidden">ID는 내 스노우볼 링크의 이름이 돼요</span>
+            <span className="block">토스 계정에 저장돼 다음에도 그대로 열려요</span>
+          </>
+        ) : (
+          <>
+            <span className="block [@media(max-height:760px)]:hidden">{`ID가 그대로 링크가 돼요 · …/globe/${shown}`}</span>
+            <span className="block [@media(max-height:760px)]:hidden">같은 ID와 비밀번호로 더 만들 수 있어요</span>
+            <span className="block">비밀번호는 잊으면 찾을 수 없어요</span>
+          </>
+        )}
       </p>
 
       <p role="alert" className="min-h-5 text-center text-sm text-danger kb:min-h-0 [@media(max-height:760px)]:min-h-0">

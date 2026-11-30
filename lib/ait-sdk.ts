@@ -57,6 +57,22 @@ export async function saveTossUserKey(): Promise<void> {
   }
 }
 
+// 저장해 둔 토스 사용자 식별키. 없으면 한 번 더 받아 봅니다. 받지 못하면 null (토스 앱이 아니거나 오래된 토스 앱)
+export async function getTossUserKey(): Promise<string | null> {
+  try {
+    const saved = window.localStorage.getItem(USER_KEY);
+    if (saved) return saved;
+  } catch {
+    // 저장소를 못 쓰면 바로 받아 봅니다
+  }
+  await saveTossUserKey();
+  try {
+    return window.localStorage.getItem(USER_KEY);
+  } catch {
+    return null;
+  }
+}
+
 // 토스의 뒤로 가기(네비게이션 바 · 안드로이드 뒤로 버튼)를 눌렀을 때 handler 를 대신 부릅니다.
 // 돌려주는 함수를 부르면 원래 동작(이전 화면 · 미니앱 닫기)으로 돌아갑니다.
 export function onTossBack(handler: () => void): () => void {
