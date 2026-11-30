@@ -1,0 +1,15 @@
+<!-- 꾸미기 소품 아이콘 · 새해 제기 · 팽이 (멍석 위, 다른 소품 아이콘과 같은 납작한 두 톤 그림) · 이민정 -->
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="48" cy="74" rx="42" ry="13" fill="#CDAA6C"/>
+<ellipse cx="48" cy="74" rx="34" ry="9.5" stroke="#B08D55" stroke-width="2"/>
+<ellipse cx="48" cy="74" rx="22" ry="6" stroke="#B08D55" stroke-width="2"/>
+<path d="M50 44H80L68 70C67 72 63 72 62 70Z" fill="#CFA06A"/>
+<path d="M65 44H80L68 70C67.5 71 66 71.5 65 71Z" fill="#BE8E58"/>
+<rect x="48" y="38" width="34" height="8" rx="4" fill="#C45A4E"/>
+<ellipse cx="65" cy="38" rx="17" ry="5" fill="#F1E6CF"/>
+<ellipse cx="65" cy="38" rx="9" ry="2.8" fill="#C45A4E"/>
+<ellipse cx="65" cy="38" rx="3.5" ry="1.2" fill="#4F6E9E"/>
+<ellipse cx="26" cy="64" rx="11" ry="4" fill="#6FA6A6"/>
+<path d="M26 61C24 50 18 40 14 30M26 61C26 48 27 38 28 26M26 61C29 50 34 42 40 34M26 61C21 52 14 47 8 44M26 61C31 54 38 50 44 48" stroke="#E5BC5C" stroke-width="4" stroke-linecap="round"/>
+<path d="M26 61C22 50 20 42 20 30M26 61C30 50 32 40 35 30" stroke="#D98A4A" stroke-width="4" stroke-linecap="round"/>
+</svg>
