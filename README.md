@@ -185,5 +185,6 @@ docs/           위임 로그 · 설문 결과 · 상호 테스트 계획 · 설
 | [`db.md`](db.md) | DB 설계 · 함수 · 권한 |
 | [`CLAUDE.md`](CLAUDE.md) · [`git.md`](git.md) | 팀 공통 지시문 · git 순서 |
 | [`FEEDBACK.md`](FEEDBACK.md) | 1차 피드백과 처리 상태 |
+| [`docs/앱인토스_번들_가이드.md`](docs/앱인토스_번들_가이드.md) | 앱인토스(토스 미니앱) 번들 만들기와 지킬 것 |
 | [`prompts/`](prompts/) | 사용한 프롬프트 · 버전 기록 |
 | [`docs/위임로그/`](docs/위임로그/) | 팀원별 · 팀 위임 로그 |
