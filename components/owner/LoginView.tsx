@@ -15,7 +15,8 @@ import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import Stage from "@/components/stage/Stage";
 import StageFallback from "@/components/stage/StageFallback";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { addGiftToGlobe, getGlobe, openAccount, openFailureMessage, type AccountGlobe, type Globe } from "@/lib/api";
+import { addGiftToGlobe, getGlobe, openAccount, openFailureMessage, openToss, type AccountGlobe, type Globe } from "@/lib/api";
+import { linkDeviceGlobes, ownerKey } from "@/lib/toss-owner";
 import { giftPath, IS_AIT } from "@/lib/ait";
 import { giftParam, withGift } from "@/lib/gift-link";
 import { globePath, saveOwnerToken } from "@/lib/owner-token";
@@ -65,6 +66,35 @@ export default function LoginView() {
     };
   }, [known, knownKind, knownSlot]);
 
+  // 앱인토스 번들: ID + 비밀번호 입력 없이, 토스 계정(주인 키)에 묶인 스노우볼 목록을 바로 엽니다 (자체 로그인 금지 검수 반려, 차명근 2026-11-30)
+  // 예전에 비밀번호로 만든 사람은 이 기기에 남은 주인 토큰으로 먼저 토스 계정에 묶습니다 (lib/toss-owner.ts)
+  const [tossTry, setTossTry] = useState(0);
+  useEffect(() => {
+    if (!IS_AIT) return;
+    let alive = true;
+    (async () => {
+      setError("");
+      const key = await ownerKey();
+      await linkDeviceGlobes(key);
+      const result = await openToss(key);
+      if (!alive) return;
+      if (!result.ok) return setError(result.message);
+      const globes = result.data.globes ?? [];
+      for (const item of globes) if (item.nickname) saveOwnerToken(item.nickname, item.owner_token, item.kind, item.slot);
+      // "이 스노우볼의 주인이에요"로 왔고 그 스노우볼이 내 것이면 목록을 거치지 않고 바로 엽니다
+      if (!gift && known) {
+        const kind = knownKind ?? "christmas";
+        const slot = knownSlot ?? 1;
+        const mine = globes.find((item) => item.nickname === known.toLowerCase() && item.kind === kind && item.slot === slot);
+        if (mine) return router.push(globePath(known.toLowerCase(), kind, slot));
+      }
+      setAccount({ id: globes[0]?.nickname ?? "", globes });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [tossTry, gift, known, knownKind, knownSlot, router]);
+
   // 이 화면을 떠날 때 비밀번호 · 오류 문구 · 목록을 비웁니다. (FEEDBACK A1)
   // Next.js 는 떠난 화면을 지우지 않고 숨겨 두었다가 돌아오면 그대로 다시 보여 줍니다.
   useLayoutEffect(() => {
@@ -109,12 +139,13 @@ export default function LoginView() {
   // 목록에서 스노우볼을 고름. 기념 메시지를 들고 왔으면 거기에 달고 갑니다
   const open = async (item: AccountGlobe) => {
     if (!account || picking) return;
-    if (!gift) return router.push(globePath(account.id, item.kind, item.slot));
-    setPicking(`${item.kind}-${item.slot}`);
-    const added = await addGiftToGlobe(gift, account.id, item.owner_token);
+    const nick = item.nickname ?? account.id; // 앱인토스 목록은 ID 가 여럿일 수 있습니다
+    if (!gift) return router.push(globePath(nick, item.kind, item.slot));
+    setPicking(`${nick}-${item.kind}-${item.slot}`);
+    const added = await addGiftToGlobe(gift, nick, item.owner_token);
     setPicking("");
     if (!added.ok) return setError(added.message);
-    router.push(withGift(globePath(account.id, item.kind, item.slot), added.data.already ? "already" : "added"));
+    router.push(withGift(globePath(nick, item.kind, item.slot), added.data.already ? "already" : "added"));
   };
 
   if (account) {
@@ -124,19 +155,30 @@ export default function LoginView() {
         theme={theme}
         scene={<StageFallback poster={false} kind={theme.kind} />}
         title="내 스노우볼"
-        subtitle={gift ? "받은 메시지를 달 스노우볼을 골라 주세요" : `ID ${account.id} · 같은 테마도 여러 개 만들 수 있어요`}
-        onBack={() => setAccount(null)}
+        subtitle={
+          gift
+            ? "받은 메시지를 달 스노우볼을 골라 주세요"
+            : IS_AIT
+              ? account.globes.length
+                ? "토스 계정에 저장된 스노우볼이에요"
+                : "아직 만든 스노우볼이 없어요. 하나 만들어 보세요"
+              : `ID ${account.id} · 같은 테마도 여러 개 만들 수 있어요`
+        }
+        onBack={IS_AIT ? undefined : () => setAccount(null)}
         below={
-          <button type="button" onClick={() => setAccount(null)} className={linkClass}>
-            다른 ID로 들어가기
-          </button>
+          // 앱인토스 번들은 토스 계정 하나로 열려서 "다른 ID"가 없습니다
+          IS_AIT ? undefined : (
+            <button type="button" onClick={() => setAccount(null)} className={linkClass}>
+              다른 ID로 들어가기
+            </button>
+          )
         }
       >
         <div className="pointer-events-auto flex w-full max-w-[480px] animate-rise flex-col items-center gap-3">
           <ul className="grid max-h-[min(62dvh,560px)] w-full grid-cols-2 gap-3 overflow-y-auto p-1">
             {account.globes.map((item) => {
-              const id = `${item.kind}-${item.slot}`;
-              const name = globeName({ title: item.title, nickname: account.id });
+              const id = `${item.nickname ?? account.id}-${item.kind}-${item.slot}`;
+              const name = globeName({ title: item.title, nickname: item.nickname ?? account.id });
               return (
                 <li key={id}>
                   <button
@@ -157,7 +199,7 @@ export default function LoginView() {
             })}
             {/* 같은 ID 로 하나 더 만들기: 테마마다 한 칸 (같은 테마도 여러 개 만들 수 있음) */}
             {AVAILABLE_KINDS.map((kind) => {
-              const href = `/new?kind=${kind}&id=${encodeURIComponent(account.id)}`;
+              const href = account.id ? `/new?kind=${kind}&id=${encodeURIComponent(account.id)}` : `/new?kind=${kind}`;
               const has = account.globes.some((g) => g.kind === kind);
               return (
                 <li key={`new-${kind}`}>
@@ -169,7 +211,7 @@ export default function LoginView() {
                       ＋
                     </span>
                     <span className="text-sm font-bold text-ink">{KIND_LABEL[kind]} 스노우볼</span>
-                    <span className="text-xs">{has ? "하나 더 만들기" : "같은 ID로 만들기"}</span>
+                    <span className="text-xs">{has ? "하나 더 만들기" : IS_AIT ? "새로 만들기" : "같은 ID로 만들기"}</span>
                   </Link>
                 </li>
               );
@@ -179,6 +221,24 @@ export default function LoginView() {
             {error}
           </p>
         </div>
+      </Stage>
+    );
+  }
+
+  // 앱인토스 번들: 목록을 불러오는 중이거나 불러오지 못했을 때 (입력 칸은 보여 주지 않습니다)
+  if (IS_AIT) {
+    return (
+      <Stage
+        theme={knownKind ? defaultTheme(knownKind) : DEFAULT_THEME}
+        scene={<StageFallback poster={false} kind={knownKind ?? "christmas"} message={error ? undefined : "내 스노우볼을 불러오고 있어요"} />}
+        title="내 스노우볼"
+        subtitle={error || "토스 계정에 저장된 스노우볼을 찾고 있어요"}
+      >
+        {error ? (
+          <div className="pointer-events-auto flex items-center gap-3">
+            <Button onClick={() => setTossTry((n) => n + 1)}>다시 시도하기</Button>
+          </div>
+        ) : null}
       </Stage>
     );
   }
