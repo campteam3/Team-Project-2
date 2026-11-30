@@ -196,6 +196,7 @@ export default function LoginView() {
       subtitle={subtitle}
       plateText={shown ? globeName(globe) : "내 스노우볼"}
       lockFront
+      liftOnKeyboard
       layout={{ desktop: { centerFromTop: 0.4 }, mobile: { centerFromTop: 0.4 } }}
       below={
         // 받은 기념 메시지의 주제(?kind=)로 왔으면 그 주제로 만들기를 시작합니다 (김미영 점검 4번, 차명근)
