@@ -97,6 +97,7 @@ export type StageProps = {
   focusZoom?: boolean; // focusId 의 오너먼트 쪽으로 확대합니다. 다시 줄일 수 있습니다 (주인이 메시지를 읽을 때, 이민정)
   lockFront?: boolean;
   holdGlobe?: boolean; // 스노우볼을 직전 크기 · 자리에 그대로 두고, 아래쪽 UI 가 그 위로 올라오게 합니다 (12 메시지 쓰기)
+  liftOnKeyboard?: boolean; // 화면 키보드가 올라오면 스노우볼을 줄이거나 제목을 숨기지 않고, 화면 전체(제목 · 스노우볼 · 입력 카드)를 그대로 위로 올려 카드가 키보드 바로 위에 오게 합니다 (로그인, 김미영)
   layout?: { desktop?: Partial<GlobeLayout>; mobile?: Partial<GlobeLayout> };
   children?: ReactNode; // 아래쪽: 도크 · 버튼
   topLeft?: ReactNode; // 왼쪽 위 (PC 는 전체 화면 버튼 바로 아래): 스노우볼 고르기 버튼
@@ -121,7 +122,7 @@ function supportsWebGL() {
 }
 
 export default function Stage(props: StageProps) {
-  const { theme, ornaments, title, celebrate = 0, subtitle, display, hint, hintMobile, plate, plateText, pin, pinKey, pinId, morePinIds, highlightId, arrivingId, heldId, focusId, focusZoom, lockFront, holdGlobe, children, topLeft, onBack, below, notice, saveAs, onNotice, onSelectOrnament, extraShake = 0, scene } = props;
+  const { theme, ornaments, title, celebrate = 0, subtitle, display, hint, hintMobile, plate, plateText, pin, pinKey, pinId, morePinIds, highlightId, arrivingId, heldId, focusId, focusZoom, lockFront, holdGlobe, liftOnKeyboard, children, topLeft, onBack, below, notice, saveAs, onNotice, onSelectOrnament, extraShake = 0, scene } = props;
   // 뒤로 가기 (홈이 아닌 화면의 왼쪽 위)
   const router = useRouter();
   const pathname = usePathname();
@@ -246,6 +247,14 @@ export default function Stage(props: StageProps) {
   useLayoutEffect(() => {
     hold.current = !!holdGlobe;
   }, [holdGlobe]);
+  // 키보드가 올라오면 화면 전체를 위로 올리는 화면 (로그인). 올라가 있는 동안에는 스노우볼의 크기 · 자리를 다시 재지 않습니다.
+  // 키보드가 올라오는 순간 바로 옮기므로, 상태(state)가 아니라 그 자리에서 바로 켜는 값으로 둡니다 (아래 apply)
+  const liftMode = useRef(false);
+  const keyboardHold = useRef(false);
+  useLayoutEffect(() => {
+    liftMode.current = !!liftOnKeyboard;
+    if (!liftOnKeyboard) keyboardHold.current = false;
+  }, [liftOnKeyboard]);
 
   // 3D 장면이 매 프레임 묻는 "UI 사이 빈 공간" (제목 아래 끝 ~ 아래쪽 UI 위 끝, 3D 무대 위 끝에서부터 px)
   const getSafeArea = useCallback(() => {
@@ -257,7 +266,8 @@ export default function Stage(props: StageProps) {
     }
     // 스노우볼을 그대로 두는 단계: 직전에 잰 빈 공간을 그대로 돌려줍니다 (화면 너비가 바뀌면 다시 잽니다)
     const held = heldArea.current;
-    if (hold.current && held && held.width === window.innerWidth) return held;
+    const holding = hold.current || keyboardHold.current;
+    if (holding && held && held.width === window.innerWidth) return held;
     const head = headerEl.current?.getBoundingClientRect();
     const foot = footerEl.current?.getBoundingClientRect();
     if (!head || !foot) return null;
@@ -268,7 +278,7 @@ export default function Stage(props: StageProps) {
       plateHalf: (plateEl.current?.offsetHeight ?? 0) / 2,
       width: window.innerWidth,
     };
-    if (!hold.current) heldArea.current = area;
+    if (!holding) heldArea.current = area;
     return area;
   }, []);
 
@@ -341,6 +351,7 @@ export default function Stage(props: StageProps) {
     let heldTop = 0; // 지금 UI 를 내려 둔 값
     let pulls = 0; // 이번에 키보드가 올라온 뒤 화면을 제자리로 되돌린 횟수
     let pulledAt = 0;
+    let lifted = 0; // 화면 전체를 올리는 화면(liftOnKeyboard)에서 지금 UI · 무대를 옮겨 둔 값
     // 기기에서 값을 직접 볼 때: 주소 끝에 vvdebug 를 붙이면 화면 위쪽에 숫자가 보입니다 (예: /new?preview=1&vvdebug)
     let debug: HTMLElement | null = null;
     if (window.location.search.includes("vvdebug")) {
@@ -385,7 +396,10 @@ export default function Stage(props: StageProps) {
       const footBefore = fade ? foot.getBoundingClientRect().top : 0;
       // 처음 올라올 때는 바로 맞추고(브라우저가 화면을 밀기 전에 끝나야 함), 그 뒤 높이가 바뀌거나 내려갈 때는 부드럽게 움직입니다
       el.style.setProperty("--vv-t", open && !wasOpen ? "0ms" : "220ms");
-      el.toggleAttribute("data-kb", open);
+      // 화면 전체를 올리는 화면: 제목 · 버튼을 숨기거나(data-kb) 스노우볼을 다시 재지 않고, 아래에서 통째로 올립니다
+      const lift = liftMode.current;
+      keyboardHold.current = open && lift;
+      el.toggleAttribute("data-kb", open && !lift);
       if (open && !wasOpen) el.style.setProperty("--kb-clear", `${keyboardClear}px`);
       if (!real) realAt = 0;
       else if (!realAt) realAt = now;
@@ -408,10 +422,20 @@ export default function Stage(props: StageProps) {
         if (settled && Math.abs(drift) <= 120) {
           if (drift > 3) keyboardClear = Math.min(96, Math.max(keyboardClear, drift + 8));
         } else heldTop = pushed;
-        el.style.setProperty("--vv-top", `${heldTop}px`);
         // 아직 올라오는 중이면 지난번 키보드 높이(처음이면 어림값)로 미리 맞춥니다
         const height = real ? vv.height : Math.max(220, full - (lastKeyboard || KEYBOARD_GUESS));
-        el.style.setProperty("--vv-h", `${Math.round(height)}px`);
+        if (lift) {
+          // 화면 전체 올리기: UI 층의 높이는 그대로 두고, 입력 카드의 아래 끝이 보이는 영역의 아래 끝(여백 12px)에 오도록
+          // UI 층과 무대를 같은 만큼 올립니다. 카드가 이미 다 보이면 올리지 않습니다.
+          const card = (foot?.querySelector("form") ?? foot)?.getBoundingClientRect();
+          const natural = card ? card.bottom - el.getBoundingClientRect().top - lifted : 0; // 올리기 전 자리의 카드 아래 끝
+          lifted = Math.min(heldTop, Math.round(heldTop + height - 12 - keyboardClear - natural));
+          el.style.setProperty("--vv-top", `${lifted}px`);
+          el.style.removeProperty("--vv-h");
+        } else {
+          el.style.setProperty("--vv-top", `${heldTop}px`);
+          el.style.setProperty("--vv-h", `${Math.round(height)}px`);
+        }
         if (fade && footBefore - foot.getBoundingClientRect().top > 8) {
           // 자리는 바로 옮기고(입력칸 위치가 처음부터 맞아야 브라우저가 화면을 밀지 않습니다) 새 자리에서 서서히 나타납니다.
           // 미끄러져 올라오게도 해 봤지만, 움직이는 도중 화면이 밀려 덜컥거렸습니다 (아이폰에서 김미영 확인)
@@ -422,6 +446,7 @@ export default function Stage(props: StageProps) {
       } else {
         pulls = 0;
         heldTop = 0;
+        lifted = 0;
         el.style.removeProperty("--kb-clear");
         el.style.removeProperty("--vv-top");
         el.style.removeProperty("--vv-h");
@@ -434,7 +459,7 @@ scrollY ${window.scrollY.toFixed(0)} inner ${window.innerHeight}
 main ${el.getBoundingClientRect().top.toFixed(0)} fixed ${origin.toFixed(0)}
 --vv-top ${el.style.getPropertyValue("--vv-top") || "-"}`;
       }
-      setKeyboard(open);
+      setKeyboard(open && !lift);
     };
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(apply);
