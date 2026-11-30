@@ -13,7 +13,7 @@ import { Suspense, useEffect } from "react";
 import { GlowDust } from "@/components/SnowGlobeAtmosphere";
 import CandleFlames from "@/components/snowglobe/CandleFlames";
 import SkyLanterns from "./SkyLanterns";
-import { GlobeExtras, GlobeInnerLights, GlobeModel, Ornaments } from "@/components/snowglobe/SnowGlobeGlb";
+import { GlobeExtras, GlobeExtras2, GlobeInnerLights, GlobeModel, GlobeSanta, Ornaments } from "@/components/snowglobe/SnowGlobeGlb";
 import { GLASS, ornamentSpot, placeOrnaments, shapesFor, type OrnamentLike, type OrnamentShape } from "@/lib/snowglobe";
 import { birthdayCake, hasProp, themeColor, trunkColor, type GlobeKind, type GlobeTheme } from "@/lib/theme";
 
@@ -100,6 +100,11 @@ export default function SnowGlobeModel({ theme, ornaments = NONE, highlightId, s
   // 루돌프 · 과자집은 크리스마스 스노우볼에만 있습니다
   const showReindeer = kind !== "newyear" && hasProp(theme.prop, "reindeer");
   const showGingerHouse = kind !== "newyear" && hasProp(theme.prop, "house");
+  // 산타는 크리스마스 스노우볼에만 있습니다 (트리 오른쪽 옆, 이민정)
+  const showSanta = kind === "christmas" && hasProp(theme.prop, "santa");
+  // 우체통(루돌프 대신) · 썰매(산타 대신)도 크리스마스에만 있습니다
+  const showSleigh = kind === "christmas" && hasProp(theme.prop, "sleigh");
+  const showMailbox = kind === "christmas" && hasProp(theme.prop, "mailbox");
 
   return (
     <group {...group}>
@@ -113,6 +118,17 @@ export default function SnowGlobeModel({ theme, ornaments = NONE, highlightId, s
           <Suspense fallback={null}>
             {/* 눈사람 · 선물 상자가 앞자리에 있으면 루돌프 · 과자집은 옆 · 뒤 자리로 갑니다 */}
             <GlobeExtras showReindeer={showReindeer} showGingerHouse={showGingerHouse} reindeerAside={showSnowman} houseAside={showGifts} />
+          </Suspense>
+        )}
+        {showSanta && (
+          <Suspense fallback={null}>
+            <GlobeSanta />
+          </Suspense>
+        )}
+        {(showSleigh || showMailbox) && (
+          <Suspense fallback={null}>
+            {/* 우체통은 트리 왼쪽 옆, 썰매는 트리 오른쪽 옆에 고정 */}
+            <GlobeExtras2 showSleigh={showSleigh} showMailbox={showMailbox} />
           </Suspense>
         )}
         <GlobeInnerLights kind={kind} />

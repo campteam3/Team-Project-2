@@ -1,0 +1,14 @@
+<!-- 꾸미기 소품 아이콘 · 크리스마스 선물 실은 썰매 (다른 소품 아이콘과 같은 납작한 두 톤 그림) · 이민정 -->
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="22" y="26" width="20" height="18" rx="3" fill="#2F8F5B"/>
+<rect x="30" y="26" width="4" height="18" fill="#D6353C"/>
+<rect x="44" y="32" width="16" height="13" rx="3" fill="#FFF8F1"/>
+<rect x="50" y="32" width="4" height="13" fill="#D6353C"/>
+<path d="M14 30C14 26 18 24 21 26L24 44H66C70 44 72 40 76 40C80 40 82 44 80 50C78 58 72 64 62 64H28C20 64 16 58 15 50Z" fill="#DE3A40"/>
+<path d="M45 44H66C70 44 72 40 76 40C80 40 82 44 80 50C78 58 72 64 62 64H45Z" fill="#C42F36"/>
+<path d="M14 30C14 26 18 24 21 26L24 44H66C70 44 72 40 76 40C80 40 82 44 80 50" stroke="#E0B25A" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M12 74H70C78 74 84 70 84 64C84 60 81 58 78 59" stroke="#E0B25A" stroke-width="4" stroke-linecap="round"/>
+<path d="M30 64V74M58 64V74" stroke="#E0B25A" stroke-width="4" stroke-linecap="round"/>
+<path d="M36 54L40 50L44 54L40 58Z" fill="#3E8E4E"/>
+<circle cx="40" cy="54" r="2.4" fill="#A8121E"/>
+</svg>

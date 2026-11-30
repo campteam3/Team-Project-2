@@ -1,0 +1,15 @@
+<!-- 꾸미기 소품 아이콘 · 크리스마스 산타 (다른 소품 아이콘과 같은 납작한 두 톤 그림) · 이민정 -->
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M24 38C24 22 36 12 50 12C64 12 74 20 76 32C77 38 80 42 84 44L82 50C76 48 72 44 70 40L24 40Z" fill="#E0464C"/>
+<path d="M50 12C64 12 74 20 76 32C77 38 80 42 84 44L82 50C76 48 72 44 70 40H50Z" fill="#C9353B"/>
+<circle cx="84" cy="50" r="7" fill="#FFF8F1"/>
+<rect x="20" y="36" width="58" height="11" rx="5.5" fill="#FFF8F1"/>
+<rect x="49" y="36" width="29" height="11" rx="5.5" fill="#F1E6D6"/>
+<path d="M30 47H68V56C68 60 64 64 60 64H38C34 64 30 60 30 56Z" fill="#F8CFBC"/>
+<path d="M24 52C24 50 26 49 28 50C32 58 40 62 49 62C58 62 66 58 70 50C72 49 74 50 74 52C74 72 63 86 49 86C35 86 24 72 24 52Z" fill="#FFF8F1"/>
+<path d="M49 62C58 62 66 58 70 50C72 49 74 50 74 52C74 72 63 86 49 86Z" fill="#F1E6D6"/>
+<circle cx="41" cy="53" r="2.6" fill="#1E1A1C"/>
+<circle cx="57" cy="53" r="2.6" fill="#1E1A1C"/>
+<ellipse cx="49" cy="58" rx="4.5" ry="3.6" fill="#F2A29C"/>
+<path d="M37 64C41 60 46 61 49 64C52 61 57 60 61 64C57 68 52 67 49 65C46 67 41 68 37 64Z" fill="#FFFFFF"/>
+</svg>
