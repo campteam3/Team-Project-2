@@ -65,7 +65,8 @@ export type StageSceneProps = {
   // 화면 위 UI(제목) 아래 끝과 화면 아래 UI(안내 · 도크 · 입력) 위 끝의 px 좌표.
   // 스노우볼은 이 사이의 빈 공간 안에서만 크기와 위치를 잡아, 어떤 화면 크기에서도 UI 와 겹치지 않습니다.
   // plateHalf: 명판 위 글자 · 입력칸 높이의 절반(px). 명판은 아래쪽 UI 와 겹치지 않게 지킵니다.
-  getSafeArea?: () => { top: number; bottom: number; plateHalf: number } | null;
+  // focusTop · focusBottom: 메시지를 읽을 때 오너먼트를 놓을 "지금 보이는" 빈 곳 (스노우볼 크기는 top · bottom 으로 재고, 오너먼트 자리는 이것으로)
+  getSafeArea?: () => { top: number; bottom: number; plateHalf: number; focusTop?: number; focusBottom?: number } | null;
   shakeSignal: number;
   reducedMotion: boolean;
   onReady?: () => void; // 스노우볼과 배경이 다 그려졌을 때 한 번
@@ -342,7 +343,7 @@ function Globe(props: StageSceneProps) {
     if (reading && zoom.current > 1) {
       const [ox, oy, oz] = spotOf(focusIndex);
       const toWorld = vh / size.height;
-      const bandCenter = safe ? vh / 2 - ((safe.top + safe.bottom) / 2) * toWorld : 0;
+      const bandCenter = safe ? vh / 2 - (((safe.focusTop ?? safe.top) + (safe.focusBottom ?? safe.bottom)) / 2) * toWorld : 0;
       // 오너먼트는 트리 앞쪽(카메라 쪽)에 있어 원근 때문에 화면 가운데에서 더 멀리 보이므로 그만큼 보정합니다
       const persp = dist / (dist - Math.hypot(ox, oz) * scale);
       const amount = THREE.MathUtils.clamp((zoom.current - 1) / (FOCUS_ZOOM - 1), 0, 1);

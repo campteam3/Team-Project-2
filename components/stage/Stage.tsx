@@ -267,11 +267,13 @@ export default function Stage(props: StageProps) {
     // 스노우볼을 그대로 두는 단계: 직전에 잰 빈 공간을 그대로 돌려줍니다 (화면 너비가 바뀌면 다시 잽니다)
     const held = heldArea.current;
     const holding = hold.current || keyboardHold.current;
-    if (holding && held && held.width === window.innerWidth) return held;
     const head = headerEl.current?.getBoundingClientRect();
     const foot = footerEl.current?.getBoundingClientRect();
-    if (!head || !foot) return null;
     const sceneTop = sceneEl.current?.getBoundingClientRect().top ?? 0;
+    // 지금 보이는 빈 곳(제목 아래 ~ 아래쪽 UI 위). 스노우볼 크기를 그대로 두는 동안에도, 메시지를 읽을 때 오너먼트는 이 가운데에 놓습니다 (2026-12-01)
+    const live = head && foot ? { focusTop: head.bottom - sceneTop, focusBottom: foot.top - sceneTop } : {};
+    if (holding && held && held.width === window.innerWidth) return { ...held, ...live };
+    if (!head || !foot) return null;
     const area = {
       top: head.bottom - sceneTop,
       bottom: foot.top - sceneTop,
@@ -295,7 +297,10 @@ export default function Stage(props: StageProps) {
     const GAP = 20;
     const above = box.top - head.bottom - GAP * 2; // 제목과 카드 사이의 높이
     const beside = box.left - stage.left - GAP * 2; // 카드 왼쪽의 너비
-    if (beside > above) {
+    // 카드 왼쪽에 실제로 넉넉한 자리가 있을 때(넓은 화면)만 옆에 띄웁니다.
+    // 휴대폰에서 키보드가 올라오면 제목이 숨고 카드가 위로 올라가 above 가 음수가 되는데, 그때 beside(카드 왼쪽 여백, 음수)가
+    // 더 커 보여 오너먼트가 화면 왼쪽 끝에 최소 크기(24px)로 붙던 문제가 있었습니다 (2026-12-01, 아이폰 제보). 휴대폰은 늘 기본 자리 · 크기로 둡니다
+    if (beside >= 200 && beside > above) {
       // 카드 왼쪽: 카드 높이의 가운데보다 조금 위
       return { x: (stage.left + box.left) / 2 - stage.left, y: box.top + box.height * 0.42 - stage.top, size: Math.max(24, beside * 0.8) };
     }

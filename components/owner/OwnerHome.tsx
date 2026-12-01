@@ -182,7 +182,11 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
       highlightId={selected?.id}
       focusId={selected?.id}
       // 읽는 메시지의 오너먼트 쪽으로 확대합니다. 고정은 아니어서 다시 줄일 수 있습니다 (이민정)
+      // 메시지 카드 높이는 메시지 길이와 상관없이 같게 두어(MessageViewer), 확대된 오너먼트가 늘 화면 위쪽 같은 자리에 오고 카드에 가리지 않습니다 (2026-12-01)
       focusZoom
+      // 확대의 기준 크기는 카드가 뜨기 전 스노우볼 크기로 둡니다. 카드에 맞춰 다시 재면 빈 곳이 좁은 휴대폰에서 기준이 아주 작아져 확대해도 작았습니다.
+      // 오너먼트는 카드 위 지금 보이는 빈 곳의 가운데에 놓입니다 (Stage 의 getSafeArea · focusTop)
+      holdGlobe={!!selected}
       onSelectOrnament={select}
       extraShake={openShake}
       below={
