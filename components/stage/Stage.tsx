@@ -295,7 +295,10 @@ export default function Stage(props: StageProps) {
     const GAP = 20;
     const above = box.top - head.bottom - GAP * 2; // 제목과 카드 사이의 높이
     const beside = box.left - stage.left - GAP * 2; // 카드 왼쪽의 너비
-    if (beside > above) {
+    // 카드 왼쪽에 실제로 넉넉한 자리가 있을 때(넓은 화면)만 옆에 띄웁니다.
+    // 휴대폰에서 키보드가 올라오면 제목이 숨고 카드가 위로 올라가 above 가 음수가 되는데, 그때 beside(카드 왼쪽 여백, 음수)가
+    // 더 커 보여 오너먼트가 화면 왼쪽 끝에 최소 크기(24px)로 붙던 문제가 있었습니다 (2026-12-01, 아이폰 제보). 휴대폰은 늘 기본 자리 · 크기로 둡니다
+    if (beside >= 200 && beside > above) {
       // 카드 왼쪽: 카드 높이의 가운데보다 조금 위
       return { x: (stage.left + box.left) / 2 - stage.left, y: box.top + box.height * 0.42 - stage.top, size: Math.max(24, beside * 0.8) };
     }

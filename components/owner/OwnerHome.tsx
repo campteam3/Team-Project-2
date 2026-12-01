@@ -180,9 +180,10 @@ export default function OwnerHome({ nickname, globe, token, isDemo, onRefresh }:
       onNotice={say}
       plateText={name}
       highlightId={selected?.id}
-      focusId={selected?.id}
-      // 읽는 메시지의 오너먼트 쪽으로 확대합니다. 고정은 아니어서 다시 줄일 수 있습니다 (이민정)
-      focusZoom
+      // 메시지를 읽는 동안에는 스노우볼을 열기 전 크기 · 자리 그대로 두고, 반투명 메시지 카드가 그 위에 뜹니다 (2026-12-01, 아이폰 제보)
+      // 예전에는 카드 높이에 맞춰 스노우볼을 다시 재서 긴 메시지면 아주 작아졌고, 짧으면 오너먼트 쪽으로 확대돼 메시지마다 크기가 달라졌습니다.
+      // 이제는 메시지 길이와 상관없이 같은 크기로 천천히 돌고, 읽는 오너먼트만 빛납니다
+      holdGlobe={!!selected}
       onSelectOrnament={select}
       extraShake={openShake}
       below={
