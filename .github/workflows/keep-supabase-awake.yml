@@ -1,0 +1,42 @@
+# Supabase 무료 프로젝트는 7일 넘게 쓰는 사람이 없으면 멈춥니다(일시 중지).
+# 발표 · 평가 뒤에도 배포 주소가 계속 동작하도록, 하루에 한 번 가벼운 DB 함수를 불러 "쓰고 있음"으로 남깁니다. (차명근, 2026-12-01)
+#
+# 필요한 저장소 비밀 값(Settings → Secrets and variables → Actions):
+#   SUPABASE_URL       예: https://xxxx.supabase.co
+#   SUPABASE_ANON_KEY  공개(anon) 키. 화면에서도 쓰는 키라 서비스 키(service_role)는 넣지 않습니다
+# 손으로 돌려 보려면: GitHub → Actions → "Supabase 깨워 두기" → Run workflow
+
+name: Supabase 깨워 두기
+
+on:
+  schedule:
+    - cron: "17 0 * * *" # 매일 09:17 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: DB 함수 한 번 부르기 (닉네임 사용 가능 여부 확인, 데이터는 바꾸지 않음)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_URL · SUPABASE_ANON_KEY 비밀 값이 없습니다"; exit 1
+          fi
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/res.txt -w "%{http_code}" -X POST "$SUPABASE_URL/rest/v1/rpc/is_nickname_available" \
+              -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" -H "Content-Profile: snowglobe" \
+              -d '{"p_nickname":"keepalive-ping"}')
+            echo "시도 $i: HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "Supabase 가 응답하지 않습니다. 이미 멈췄다면 대시보드에서 다시 시작(Restore)해 주세요."
+          exit 1
