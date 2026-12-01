@@ -9,10 +9,11 @@ import { kindOfShape } from "@/lib/snowglobe";
 import { ornamentSwatch } from "@/lib/theme";
 
 // 메시지 칸 (2026-12-01, 아이폰 제보 · 차명근)
-// - 높이를 메시지 길이와 상관없이 늘 같게 둡니다: 화면 높이에서 제목 · 확대된 오너먼트 자리 · 아래 도크를 뺀 만큼(최소 84px, 최대 340px).
-//   그래야 카드 높이가 메시지마다 달라지지 않아, 확대된 오너먼트가 늘 화면 위쪽 같은 자리에 오고 카드에 가리지 않습니다.
+// - 짧은 메시지는 글 길이만큼만 차지해 뒤의 스노우볼이 잘 보이게 둡니다.
+// - 긴 메시지는 칸 높이를 최대(화면 높이에서 제목 · 확대된 오너먼트 자리 · 아래 도크를 뺀 만큼, 84~340px)에서 멈춰,
+//   카드가 확대된 오너먼트를 가리지 않게 합니다.
 // - 글이 길면 칸 안에서 스크롤합니다. 기본 스크롤 막대는 숨기고, 오른쪽에 투명한 길 + 아이보리색의 작고 얇은 손잡이를 둡니다(끌어서도 움직임).
-const TEXT_HEIGHT = "h-[clamp(84px,calc(74dvh-310px),340px)]";
+const TEXT_MAX = "max-h-[clamp(84px,calc(74dvh-310px),340px)]";
 
 function ScrollText({ text }: { text: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -56,12 +57,12 @@ function ScrollText({ text }: { text: string }) {
   };
 
   return (
-    <div className={`relative ${TEXT_HEIGHT}`}>
+    <div className="relative">
       <div
         ref={box}
         onScroll={measure}
         tabIndex={0}
-        className="h-full overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-4 text-base leading-[1.7] text-ink outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={`${TEXT_MAX} overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-4 text-base leading-[1.7] text-ink outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
       >
         {text}
       </div>
