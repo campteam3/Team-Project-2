@@ -66,11 +66,11 @@ function ScrollText({ text }: { text: string }) {
         {text}
       </div>
       {thumb && (
-        // 투명한 길 위의 아이보리색 얇은 손잡이
+        // 투명한 길 위의 아이보리색 얇은 손잡이 (생일 주제는 흰 카드라 남색, globals.css .scroll-thumb)
         <div className="absolute inset-y-1 right-0 w-3" aria-hidden="true">
           <div
             onPointerDown={drag}
-            className="absolute right-1 w-[3px] cursor-grab touch-none rounded-full bg-[#F3EBDD]/90"
+            className="absolute right-1 w-[3px] cursor-grab touch-none rounded-full scroll-thumb"
             style={{ top: `${thumb.top}%`, height: `${thumb.size}%` }}
           />
         </div>
