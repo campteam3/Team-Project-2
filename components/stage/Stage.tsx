@@ -267,11 +267,13 @@ export default function Stage(props: StageProps) {
     // 스노우볼을 그대로 두는 단계: 직전에 잰 빈 공간을 그대로 돌려줍니다 (화면 너비가 바뀌면 다시 잽니다)
     const held = heldArea.current;
     const holding = hold.current || keyboardHold.current;
-    if (holding && held && held.width === window.innerWidth) return held;
     const head = headerEl.current?.getBoundingClientRect();
     const foot = footerEl.current?.getBoundingClientRect();
-    if (!head || !foot) return null;
     const sceneTop = sceneEl.current?.getBoundingClientRect().top ?? 0;
+    // 지금 보이는 빈 곳(제목 아래 ~ 아래쪽 UI 위). 스노우볼 크기를 그대로 두는 동안에도, 메시지를 읽을 때 오너먼트는 이 가운데에 놓습니다 (2026-12-01)
+    const live = head && foot ? { focusTop: head.bottom - sceneTop, focusBottom: foot.top - sceneTop } : {};
+    if (holding && held && held.width === window.innerWidth) return { ...held, ...live };
+    if (!head || !foot) return null;
     const area = {
       top: head.bottom - sceneTop,
       bottom: foot.top - sceneTop,
