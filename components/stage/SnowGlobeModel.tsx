@@ -13,7 +13,7 @@ import { Suspense, useEffect } from "react";
 import { GlowDust } from "@/components/SnowGlobeAtmosphere";
 import CandleFlames from "@/components/snowglobe/CandleFlames";
 import SkyLanterns from "./SkyLanterns";
-import { GlobeExtras, GlobeInnerLights, GlobeModel, Ornaments } from "@/components/snowglobe/SnowGlobeGlb";
+import { GlobeExtras, GlobeExtras2, GlobeInnerLights, GlobeModel, GlobeNewYearExtras, GlobeSanta, Ornaments } from "@/components/snowglobe/SnowGlobeGlb";
 import { GLASS, ornamentSpot, placeOrnaments, shapesFor, type OrnamentLike, type OrnamentShape } from "@/lib/snowglobe";
 import { birthdayCake, hasProp, themeColor, trunkColor, type GlobeKind, type GlobeTheme } from "@/lib/theme";
 
@@ -100,12 +100,25 @@ export default function SnowGlobeModel({ theme, ornaments = NONE, highlightId, s
   // 루돌프 · 과자집은 크리스마스 스노우볼에만 있습니다
   const showReindeer = kind !== "newyear" && hasProp(theme.prop, "reindeer");
   const showGingerHouse = kind !== "newyear" && hasProp(theme.prop, "house");
+  // 산타는 크리스마스 스노우볼에만 있습니다 (트리 오른쪽 옆, 이민정)
+  const showSanta = kind === "christmas" && hasProp(theme.prop, "santa");
+  // 우체통(루돌프 대신) · 썰매(산타 대신)도 크리스마스에만 있습니다
+  const showSleigh = kind === "christmas" && hasProp(theme.prop, "sleigh");
+  const showMailbox = kind === "christmas" && hasProp(theme.prop, "mailbox");
+  // 새해 스노우볼의 새 소품: 소나무(담장 대신) · 한과(떡국 대신) · 제기팽이(윷 대신) · 청사초롱(복조리 대신).
+  // 복조리는 줄에 거는 모양으로 바뀌어 같은 파일(newyear-props.glb)에 들어 있습니다 (이민정)
+  const newyear = kind === "newyear";
+  const showPine = newyear && hasProp(theme.prop, "pine");
+  const showHangwa = newyear && hasProp(theme.prop, "hangwa");
+  const showJegi = newyear && hasProp(theme.prop, "jegi");
+  const showLantern = newyear && hasProp(theme.prop, "lantern");
+  const showHangingBokjori = newyear && hasProp(theme.prop, "bokjori");
 
   return (
     <group {...group}>
       <group position={[0, LIFT, 0]}>
         <Suspense fallback={null}>
-          <GlobeModel kind={kind} title={plateText} treeColor={treeColor} trunkColor={cake ? cake.icing : trunkColor(theme)} balloonColors={cake?.balloons} ribbonColor={cake?.ribbon} baseColor={baseColor} showGifts={kind === "newyear" ? hasProp(theme.prop, "gift") : showGifts} showSnowman={kind === "newyear" ? hasProp(theme.prop, "snowman") : showSnowman} showYut={hasProp(theme.prop, "yut")} showBokjori={hasProp(theme.prop, "bokjori")} showFlowers={hasProp(theme.prop, "flowers")} showHearts={hasProp(theme.prop, "hearts")} showHats={hasProp(theme.prop, "hats")} showGarland={hasProp(theme.prop, "garland")} showDesserts={hasProp(theme.prop, "desserts")} />
+          <GlobeModel kind={kind} title={plateText} treeColor={treeColor} trunkColor={cake ? cake.icing : trunkColor(theme)} balloonColors={cake?.balloons} ribbonColor={cake?.ribbon} baseColor={baseColor} showGifts={kind === "newyear" ? hasProp(theme.prop, "gift") : showGifts} showSnowman={kind === "newyear" ? hasProp(theme.prop, "snowman") : showSnowman} showYut={hasProp(theme.prop, "yut")} showBokjori={hasProp(theme.prop, "bokjori")} showPine={showPine} showHangwa={showHangwa} showJegi={showJegi} showFlowers={hasProp(theme.prop, "flowers")} showHearts={hasProp(theme.prop, "hearts")} showHats={hasProp(theme.prop, "hats")} showGarland={hasProp(theme.prop, "garland")} showDesserts={hasProp(theme.prop, "desserts")} />
           <Ornaments ornaments={ornaments} kind={kind} highlightId={highlightId} selectedId={selectedId} onSelect={onSelect} arrivingId={arrivingId} heldId={heldId} reducedMotion={reducedMotion} />
         </Suspense>
         {/* 추가 소품은 보일 때에만 파일을 내려받고, 받는 동안 스노우볼은 그대로 보입니다 */}
@@ -113,6 +126,22 @@ export default function SnowGlobeModel({ theme, ornaments = NONE, highlightId, s
           <Suspense fallback={null}>
             {/* 눈사람 · 선물 상자가 앞자리에 있으면 루돌프 · 과자집은 옆 · 뒤 자리로 갑니다 */}
             <GlobeExtras showReindeer={showReindeer} showGingerHouse={showGingerHouse} reindeerAside={showSnowman} houseAside={showGifts} />
+          </Suspense>
+        )}
+        {showSanta && (
+          <Suspense fallback={null}>
+            <GlobeSanta />
+          </Suspense>
+        )}
+        {(showSleigh || showMailbox) && (
+          <Suspense fallback={null}>
+            {/* 우체통은 트리 왼쪽 옆, 썰매는 트리 오른쪽 옆에 고정 */}
+            <GlobeExtras2 showSleigh={showSleigh} showMailbox={showMailbox} />
+          </Suspense>
+        )}
+        {(showPine || showHangwa || showJegi || showLantern || showHangingBokjori) && (
+          <Suspense fallback={null}>
+            <GlobeNewYearExtras showPine={showPine} showHangwa={showHangwa} showJegi={showJegi} showLantern={showLantern} showBokjori={showHangingBokjori} />
           </Suspense>
         )}
         <GlobeInnerLights kind={kind} />

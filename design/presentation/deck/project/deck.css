@@ -62,7 +62,11 @@ section.tight .card .label { font-size: 25px; line-height: 1.35; }
 section.tight .card .k { font-size: 23px; }
 section.tight .card h3 { font-size: 30px; }
 
-table.t { font-size: 26px; color: var(--ink); width: 100%; }
+table.t { font-size: 26px; color: var(--ink); width: 100%; border-collapse: collapse; background: var(--card); }
+/* 항목이 구분되게: 머리 줄은 옅은 바탕, 줄마다 아래에 선 */
+table.t tr:first-child { background: #ECE5D8; }
+table.t th { padding: 5px 14px; text-align: left; border-bottom: 2px solid #CFC5B3; }
+table.t td { padding: 5px 14px; border-bottom: 1px solid #DDD4C4; }
 
 /* 등장 */
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }

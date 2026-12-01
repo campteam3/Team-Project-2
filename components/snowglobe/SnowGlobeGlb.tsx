@@ -561,6 +561,21 @@ function bambooLook(material: THREE.MeshStandardMaterial) {
   material.emissiveIntensity = 0.5;
 }
 
+// 한과 · 제기 · 팽이: 광택 없이, 밤 조명에서도 색이 보이게 제 색으로 살짝 빛납니다 (이민정)
+function snackLook(material: THREE.MeshStandardMaterial, glow: number) {
+  makeMatte(material, 0.85, 0.15);
+  material.emissive.copy(material.color);
+  material.emissiveIntensity = glow;
+}
+
+// 청사초롱 · 줄에 건 복주머니: 안에서 불빛이 비치듯 빛납니다 (이민정). tint: 빛 색 (없으면 제 색)
+function glowLook(material: THREE.MeshStandardMaterial, glow: number, tint?: string) {
+  makeMatte(material, 0.75, 0.2);
+  if (tint) material.emissive.set(tint);
+  else material.emissive.copy(material.color);
+  material.emissiveIntensity = glow;
+}
+
 // 조각보의 천: 광택 없이, 고운 짜임이 보이게
 function clothLook(material: THREE.MeshStandardMaterial) {
   makeMatte(material, 0.95, 0.1);
@@ -1072,6 +1087,66 @@ const MATERIAL_TUNES: Record<string, Tune> = {
   W_Tteokguk_Egg: (material) => makeMatte(material, 0.8, 0.15),
   W_Tteokguk_Gim: (material) => makeMatte(material, 0.8, 0.15),
   W_Tteokguk_Green: (material) => makeMatte(material, 0.8, 0.15),
+  // ── 새해 꾸미기 소품 (newyear-props.glb, 이민정) ──
+  // 소나무: 줄기는 은은한 윤기, 솔잎은 광택 없이 깊은 초록, 위에 쌓인 눈은 기와 위 눈과 같은 마감. 까치는 담장 까치와 같은 재질
+  W_Pine_Bark: (material) => {
+    makeSatin(material);
+    material.emissive.set("#2a140b");
+    material.emissiveIntensity = 0.35;
+  },
+  W_Pine_Needle: (material) => {
+    makeMatte(material, 0.85, 0.2);
+    material.emissive.set("#0e2a1a");
+    material.emissiveIntensity = 0.45;
+    applyShaderExtras(material, { grain: { scale: 160, strength: 0.25 } });
+  },
+  W_NY2_Snow: (material) => {
+    material.color.set("#f3f6ff");
+    makeMatte(material, 1, 0.15);
+    material.emissive.set("#2a3866");
+    material.emissiveIntensity = 0.16;
+    applyShaderExtras(material, { grain: { scale: 80, strength: 0.5 }, rim: { color: "#e6eeff", strength: 0.2 }, sparkle: { scale: 260, strength: 2.4 } });
+  },
+  // 한과: 약과 · 다식 · 곶감은 광택 없이 (밤 조명에서 색이 죽지 않게 제 색으로 살짝 빛남)
+  W_Hangwa_Yakgwa: (material) => snackLook(material, 0.3),
+  W_Hangwa_DasikYellow: (material) => snackLook(material, 0.25),
+  W_Hangwa_DasikGreen: (material) => snackLook(material, 0.25),
+  W_Hangwa_DasikPink: (material) => snackLook(material, 0.25),
+  W_Hangwa_Gotgam: (material) => snackLook(material, 0.3),
+  W_Hangwa_GotgamTop: (material) => snackLook(material, 0.2),
+  W_Hangwa_Calyx: (material) => snackLook(material, 0.2),
+  // 청사초롱: 안에 불을 켠 등처럼. 붉은 윗단은 빛 번짐(NightBloom)이 생길 만큼 밝게, 푸른 아랫단은 은은하게, 밑에서 보이는 불씨는 가장 밝게
+  W_Lantern_Red: (material) => glowLook(material, 1.5, "#ff3b1c"),
+  W_Lantern_Blue: (material) => glowLook(material, 0.8, "#2450e0"),
+  W_Lantern_Glow: (material) => {
+    material.color.set("#ffd38a");
+    material.emissive.set("#ffb24a");
+    material.emissiveIntensity = 8;
+  },
+  W_Lantern_Rope: (material) => makeSatin(material),
+  // 줄에 건 복주머니: 청사초롱처럼 안에서 불빛이 비치듯 빛남 (줄에 건 복조리는 GlobeNewYearExtras 에서 따로 밝힘)
+  W_NYPouch_Blue: (material) => glowLook(material, 1.0, "#2f6bff"),
+  W_NYPouch_Red: (material) => glowLook(material, 1.5, "#ff3b2e"),
+  W_NYPouch_Pink: (material) => glowLook(material, 1.0, "#ff4a88"),
+  W_NYPouch_Accent: (material) => glowLook(material, 0.6, "#ffc98a"),
+  W_NYPouch_Metal: (material) => makeGold(material, 0.35),
+  // 제기 · 팽이 · 멍석: 차분한 색이 밤에도 보이게 제 색으로 살짝 빛남. 팽이 나무는 은은한 윤기, 쇠 심은 금속, 멍석은 짚 결
+  W_Paengi_Wood: (material) => bambooLook(material),
+  W_Paengi_Tip: (material) => {
+    material.metalness = 0.8;
+    material.roughness = 0.35;
+    material.envMapIntensity = 1.2;
+  },
+  W_Toy_Red: (material) => snackLook(material, 0.3),
+  W_Toy_Cream: (material) => snackLook(material, 0.25),
+  W_Toy_Blue: (material) => snackLook(material, 0.35),
+  W_Toy_Green: (material) => snackLook(material, 0.3),
+  W_Toy_Yellow: (material) => snackLook(material, 0.3),
+  W_Toy_Orange: (material) => snackLook(material, 0.3),
+  W_Toy_Pink: (material) => snackLook(material, 0.3),
+  W_Toy_Teal: (material) => snackLook(material, 0.3),
+  W_Mat_Straw: (material) => clothLook(material),
+  W_Mat_StrawDark: (material) => clothLook(material),
   // 눈: 광택 없이 포슬포슬하게
   W_Snow_Sparkle: (material) => {
     material.color.set("#f1f5ff");
@@ -1144,7 +1219,47 @@ const MATERIAL_TUNES: Record<string, Tune> = {
     material.emissiveIntensity = 1.9;
   },
   // 과자집(W_GH_*)은 따로 다듬지 않습니다. Blender 에서 선물 상자와 같은 재질 값(거칠기 0.36, 얇은 코팅)을 주어 그대로 씁니다.
+  // 산타: 루돌프와 같은 재질 (매끈하고 은은한 윤기 + 밤 조명에서 칙칙해지지 않게 제 색으로 조금 밝힘, 눈은 유리알 코팅). 이민정
+  W_Santa_Red: (material) => santaSatin(material, "#9c1f27", 0.4),
+  W_Santa_Glove: (material) => santaSatin(material, "#8f1c24", 0.4),
+  W_Santa_White: (material) => santaSatin(material, "#8a8070", 0.35),
+  W_Santa_Skin: (material) => santaSatin(material, "#a8705c", 0.38),
+  W_Santa_Blush: (material) => santaSatin(material, "#c9566a", 0.5),
+  W_Santa_Nose: (material) => santaSatin(material, "#c0645e", 0.45),
+  W_Santa_Mouth: (material) => santaSatin(material, "#8f2028", 0.35),
+  W_Santa_Belt: (material) => makeSatin(material),
+  W_Santa_Boot: (material) => makeSatin(material),
+  W_Santa_Eye: (material) => {
+    material.roughness = 0.08;
+    material.metalness = 0;
+    material.envMapIntensity = 1.2;
+    if (material instanceof THREE.MeshPhysicalMaterial) {
+      material.clearcoat = 1;
+      material.clearcoatRoughness = 0.04;
+    }
+  },
+  // 버클은 금속감을 남깁니다
+  W_Santa_Gold: (material) => makeGold(material, 0.28),
+  // 썰매 · 우체통 (W_Santa_* 재질도 함께 씀): 산타 · 루돌프와 같은 윤기 + 제 색으로 조금 밝힘
+  W_Prop_Green: (material) => santaSatin(material, "#1c5a37", 0.35),
+  W_Prop_Cream: (material) => santaSatin(material, "#8f8068", 0.35),
+  W_Prop_Holly: (material) => santaSatin(material, "#245c31", 0.35),
+  W_Prop_HollyDark: (material) => santaSatin(material, "#163d22", 0.3),
+  W_Prop_RibbonRed: (material) => santaSatin(material, "#6e0b12", 0.4),
+  // 썰매 가랜드의 꼬마전구: 따뜻하게 스스로 빛남
+  W_Prop_Light: (material) => {
+    makeSatin(material);
+    material.emissive.set("#ffc451");
+    material.emissiveIntensity = 1.6;
+  },
 };
+
+// 산타 재질: 루돌프(W_RD_Fur 등)와 같은 윤기 · 스스로 밝힘
+function santaSatin(material: THREE.MeshStandardMaterial, glow: string, intensity: number) {
+  makeSatin(material);
+  material.emissive.set(glow);
+  material.emissiveIntensity = intensity;
+}
 
 // 전구 줄의 색. 따뜻한 흰빛이 많고, 사이사이 여러 색이 섞입니다. 뒤의 수는 밝기입니다.
 const BULB_COLORS: [string, number][] = [
@@ -1494,6 +1609,11 @@ export type GlobeLook = {
   // 새해 스노우볼의 윷가락(조각보) · 복조리
   showYut?: boolean;
   showBokjori?: boolean;
+  // 새해 스노우볼에서 새로 고르는 소품 (이민정). 모델은 GlobeNewYearExtras 가 따로 그리고, 여기서는 원래 소품의 자리 · 그림자만 맞춥니다
+  //  - 소나무: 담장 자리의 그림자를 같이 씀, 한과: 소반은 그대로 보이고 떡국만 숨김, 제기팽이: 윷 자리의 그림자를 같이 씀
+  showPine?: boolean;
+  showHangwa?: boolean;
+  showJegi?: boolean;
   // 생일 스노우볼의 색이 바뀌는 풍선 두 개 (밝은 톤 · 진한 톤). 없으면 모델 원래 색(분홍)
   balloonColors?: BalloonColors; // 생일 풍선 색 조합 (케이크 색마다 다름)
   ribbonColor?: string; // 생일 케이크 리본 색 (케이크 색마다 다름, lib/theme.ts 의 BIRTHDAY_CAKES)
@@ -1531,7 +1651,7 @@ function recolor(material: THREE.MeshStandardMaterial, color: string, rimStrengt
 }
 
 // 스노우볼 본체. 유리, 전구 줄, 별, 명패와 재질 값을 웹에 맞게 바꿉니다.
-export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts = true, showSnowman = true, showYut = true, showBokjori = true, showFlowers = true, showHearts = true, showHats = false, showGarland = false, showDesserts = false }: GlobeLook) {
+export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts = true, showSnowman = true, showYut = true, showFlowers = true, showHearts = true, showHats = false, showGarland = false, showDesserts = false, showPine = false, showHangwa = false, showJegi = false }: GlobeLook) {
   const { scene } = useGLTF(globeModelUrl(kind));
   const gl = useThree((state) => state.gl);
 
@@ -1607,9 +1727,13 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       if (child.name.startsWith("w_Party_Garland")) child.visible = showGarland;
       // 새해 스노우볼의 소품: 담장(+까치), 떡국(+소반)
       if (child.name.startsWith("w_HanokWall") || child.name.startsWith("w_Magpie")) child.visible = showSnowman;
-      if (child.name.startsWith("w_Soban") || child.name.startsWith("w_Tteokguk")) child.visible = showGifts;
+      // 소반은 떡국 대신 한과를 올릴 때도 그대로 보입니다 (한과는 GlobeNewYearExtras, 이민정)
+      if (child.name.startsWith("w_Soban")) child.visible = showGifts || showHangwa;
+      if (child.name.startsWith("w_Tteokguk")) child.visible = showGifts;
       if (child.name.startsWith("w_Yut")) child.visible = showYut;
-      if (child.name.startsWith("w_Bokjori")) child.visible = showBokjori;
+      // 바닥에 세운 복조리는 쓰지 않습니다. 복조리를 고르면 양 뒤쪽 위의 줄에 복주머니와 번갈아 걸린 복조리가 보입니다
+      // (GlobeNewYearExtras 의 w_BokjoriHang, 이민정 2026-11-30)
+      if (child.name.startsWith("w_Bokjori")) child.visible = false;
       // 트리에 미리 붙어 있던 고리는 숨깁니다. 오너먼트는 제 꼭지(금속 부분)를 달고 걸립니다. (FEEDBACK B1)
       if (child.name.startsWith("w_Tree_Hooks")) child.visible = false;
 
@@ -1745,15 +1869,16 @@ export function GlobeModel({ kind = "christmas", title = "", treeColor, trunkCol
       mesh.renderOrder = 10;
     }
     return copy;
-  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts, showSnowman, showYut, showBokjori, showFlowers, showHearts, showHats, showGarland, showDesserts]);
+  }, [scene, gl, kind, nameplate, treeColor, trunkColor, baseColor, balloonColors, ribbonColor, showGifts, showSnowman, showYut, showFlowers, showHearts, showHats, showGarland, showDesserts, showHangwa]);
 
-  // 새해 스노우볼의 마당 그림자: 꾸미기에서 끈 소품은 그림자도 지웁니다
+  // 새해 스노우볼의 마당 그림자: 꾸미기에서 끈 소품은 그림자도 지웁니다.
+  // 소나무는 담장 자리, 한과는 소반 자리, 제기팽이(멍석)는 윷 자리의 그림자를 같이 씁니다. 복조리는 줄에 걸려 바닥 그림자가 없습니다
   useEffect(() => {
-    yardShade.wall.value = showSnowman ? 1 : 0;
-    yardShade.soban.value = showGifts ? 1 : 0;
-    yardShade.yut.value = showYut ? 1 : 0;
-    yardShade.bokjori.value = showBokjori ? 1 : 0;
-  }, [showSnowman, showGifts, showYut, showBokjori]);
+    yardShade.wall.value = showSnowman || showPine ? 1 : 0;
+    yardShade.soban.value = showGifts || showHangwa ? 1 : 0;
+    yardShade.yut.value = showYut || showJegi ? 1 : 0;
+    yardShade.bokjori.value = 0;
+  }, [showSnowman, showGifts, showYut, showPine, showHangwa, showJegi]);
 
   // 새해 스노우볼의 2027: 스노우볼과 함께 돌고, 공중에서 천천히 살짝 오르내립니다.
   const year = useRef<{ object: THREE.Object3D; y: number } | null>(null);
@@ -1782,7 +1907,8 @@ type ExtraLook = { showReindeer?: boolean; showGingerHouse?: boolean; reindeerAs
 // 바닥 눈의 높이가 어느 방향이든 거의 같아서(차이 1cm 안쪽) 돌리기만 해도 바닥에 그대로 앉고, 트리 · 유리와의 거리도 그대로입니다.
 // 돌린 만큼 몸도 함께 돌아서, 뒤에서 봐도 바깥을 바라보고 서 있습니다. (Blender 에서 앞 · 옆 · 뒤 · 위로 확인, 이민정)
 const REINDEER_ASIDE = THREE.MathUtils.degToRad(-67); // 왼쪽 옆 (눈사람의 왼쪽 뒤)
-const HOUSE_ASIDE = THREE.MathUtils.degToRad(88); // 오른쪽 뒤 (선물 상자 묶음의 뒤)
+// 오른쪽 뒤 (선물 상자 묶음의 뒤). 오른쪽 옆에 썰매(산타 대신)가 들어갈 자리를 남기려고 88 → 100도로 조금 더 뒤로 옮김 (이민정, 2026-11-29)
+const HOUSE_ASIDE = THREE.MathUtils.degToRad(100);
 
 // 추가 소품: 루돌프 · 과자집. 이 컴포넌트를 그릴 때에만 props.glb 를 내려받습니다.
 // 모델 파일에는 앞자리(루돌프는 눈사람 자리, 과자집은 선물 자리)에 놓여 있습니다. 그 자리에 눈사람 · 선물 상자가 있으면(reindeerAside · houseAside) 옆 · 뒤 자리로 옮깁니다.
@@ -1822,6 +1948,113 @@ export function GlobeExtras({ showReindeer = false, showGingerHouse = false, rei
   }, [scene, showReindeer, showGingerHouse, reindeerAside, houseAside]);
 
   return <primitive object={model} />;
+}
+
+// 산타 (크리스마스 꾸미기 소품, 이민정). 원본은 design/blender/snowglobe.blend 의 Santa, 만드는 스크립트는 scripts/blender/santa.py,
+// 내보내는 스크립트는 scripts/blender/export_santa.py 입니다. 트리 오른쪽 옆(앞 오른쪽 선물 자리와 과자집이 비켜 가는 자리 사이)에
+// 놓여 있어 다른 소품과 겹치지 않고, 트리 앞 메시지 장식도 가리지 않습니다. 고른 사람만 santa.glb 를 내려받습니다.
+const SANTA_URL = "/models/santa.glb";
+
+// 루돌프와 같은 재질로 다듬습니다 (MATERIAL_TUNES 의 W_Santa_* · W_Prop_*). 루돌프 모델처럼 코팅(clearcoat)을 쓰려면
+// MeshPhysicalMaterial 이어야 해서, 코팅 정보가 없는 santa.glb · props2.glb 의 재질을 바꿔 끼웁니다.
+function tunePropMaterials(root: THREE.Object3D) {
+  const tuned = new Map<string, THREE.MeshPhysicalMaterial>();
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const source = mesh.material as THREE.MeshStandardMaterial;
+    const name = source.name.replace(/\.\d+$/, "");
+    let next = tuned.get(name);
+    if (!next) {
+      // side: 모델 파일의 양면 그리기 설정을 그대로 (복조리처럼 한 겹짜리 면은 안쪽이 비쳐 보이지 않게, 이민정)
+      next = new THREE.MeshPhysicalMaterial({ name, color: source.color.clone(), roughness: source.roughness, metalness: source.metalness, side: source.side });
+      MATERIAL_TUNES[name]?.(next);
+      tuned.set(name, next);
+    }
+    mesh.material = next;
+  });
+}
+
+export function GlobeSanta() {
+  const { scene } = useGLTF(SANTA_URL);
+  const model = useMemo(() => {
+    const copy = scene.clone(true);
+    tunePropMaterials(copy);
+    return copy;
+  }, [scene]);
+  return <primitive object={model} />;
+}
+
+// 선물 실은 썰매(루돌프 대신) · 산타 우체통(과자집 대신) (크리스마스 꾸미기 소품, 이민정). 원본은 design/blender/snowglobe.blend 의
+// Sleigh · Mailbox, 만드는 스크립트는 scripts/blender/christmas_props2.py, 내보내는 스크립트는 scripts/blender/export_props2.py 입니다.
+// 썰매(산타 대신)는 트리 오른쪽 옆 산타 자리(바깥을 보며 대각선으로 살짝 틀어 둠), 우체통(루돌프 대신)은 트리 왼쪽 옆에 고정되어 있고,
+// 정면이 스노우볼 바깥을 봅니다 (돌려도 뒷면이 바깥으로 보이지 않음). 다른 소품이 켜져 있어도 옮기지 않습니다.
+// 고른 사람만 props2.glb 를 내려받습니다.
+const PROPS2_URL = "/models/props2.glb";
+
+type Extras2Look = { showSleigh?: boolean; showMailbox?: boolean };
+
+export function GlobeExtras2({ showSleigh = false, showMailbox = false }: Extras2Look) {
+  const { scene } = useGLTF(PROPS2_URL);
+  const model = useMemo(() => {
+    const copy = scene.clone(true);
+    tunePropMaterials(copy);
+    for (const child of copy.children) {
+      if (child.name.startsWith("w_Sleigh")) child.visible = showSleigh;
+      if (child.name.startsWith("w_Mailbox")) child.visible = showMailbox;
+    }
+    return copy;
+  }, [scene, showSleigh, showMailbox]);
+  return <primitive object={model} />;
+}
+
+// 새해 스노우볼의 꾸미기 소품 (이민정, 2026-11-30). 원본은 design/blender/newyear.blend 의 NewYearProps2 컬렉션,
+// 만드는 스크립트는 scripts/blender/newyear_props2.py, 내보내는 스크립트는 scripts/blender/export_newyear_props2.py 입니다.
+//  - 눈 쌓인 소나무 + 까치 (담장 대신, 담장이 있던 왼쪽 자리): w_Pine · w_Pine_Needles · w_Pine_Snow · w_Pine_Magpie
+//  - 한과 (떡국 대신, 같은 소반 위. 소반은 GlobeModel 이 보여 줌): w_Hangwa
+//  - 제기 · 팽이 (윷 대신, 둥근 짚 멍석 위): w_JegiPaengi
+//  - 청사초롱 줄 / 복주머니 · 복조리 줄 (서로 짝, 양 뒤쪽 위의 같은 줄): w_Lantern · w_BokjoriHang
+// 좌표가 newyear.glb 와 같아서 옮기지 않고 그대로 놓입니다. 고른 사람만 newyear-props.glb 를 내려받습니다.
+const NEWYEAR_PROPS_URL = "/models/newyear-props.glb";
+
+type NewYearExtrasLook = { showPine?: boolean; showHangwa?: boolean; showJegi?: boolean; showLantern?: boolean; showBokjori?: boolean };
+
+// 줄에 걸린 초롱 · 복주머니 둘레를 비추는 작은 불빛 (모델 파일 기준 좌표, Blender 의 (x, y, z) → (x, z, -y)). 줄 양 끝 · 가운데
+const HANGING_LIGHTS: [number, number, number][] = [
+  [-0.45, 1.0, -0.48],
+  [0, 0.97, -0.48],
+  [0.45, 1.0, -0.48],
+];
+
+export function GlobeNewYearExtras({ showPine = false, showHangwa = false, showJegi = false, showLantern = false, showBokjori = false }: NewYearExtrasLook) {
+  const { scene } = useGLTF(NEWYEAR_PROPS_URL);
+  const model = useMemo(() => {
+    const copy = scene.clone(true);
+    tunePropMaterials(copy);
+    // 줄에 건 복조리도 불빛을 받은 듯 따뜻하게 (바닥 복조리와 같은 재질 이름이라 여기서만 밝힘)
+    copy.getObjectByName("w_BokjoriHang")?.traverse((child) => {
+      const material = (child as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (material?.name.startsWith("W_Bokjori_")) {
+        material.emissive.copy(material.color);
+        material.emissiveIntensity = 0.9;
+      }
+    });
+    for (const child of copy.children) {
+      if (child.name.startsWith("w_Pine")) child.visible = showPine;
+      else if (child.name.startsWith("w_Hangwa")) child.visible = showHangwa;
+      else if (child.name.startsWith("w_JegiPaengi")) child.visible = showJegi;
+      else if (child.name.startsWith("w_Lantern")) child.visible = showLantern;
+      else if (child.name.startsWith("w_BokjoriHang")) child.visible = showBokjori;
+    }
+    return copy;
+  }, [scene, showPine, showHangwa, showJegi, showLantern, showBokjori]);
+  return (
+    <>
+      <primitive object={model} />
+      {(showLantern || showBokjori) &&
+        HANGING_LIGHTS.map((position, index) => <pointLight key={index} position={position} intensity={showLantern ? 0.35 : 0.25} distance={0.75} decay={2} color="#ffb36b" />)}
+    </>
+  );
 }
 
 // 메시지 오너먼트는 처음부터 달려 있던 기본 장식보다 크게 답니다.

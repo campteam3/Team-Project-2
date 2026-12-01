@@ -13,8 +13,9 @@ import { useEffect, useState } from "react";
 import Stage from "@/components/stage/Stage";
 import { useNotice } from "@/components/stage/useNotice";
 import { Icon } from "@/components/ui/Icons";
-import { NICKNAME_RULE, addGiftToGlobe, createGlobe, getGlobe, type Ornament } from "@/lib/api";
-import { globeShareUrl } from "@/lib/ait";
+import { NICKNAME_RULE, addGiftToGlobe, createGlobe, createGlobeToss, getGlobe, type Ornament } from "@/lib/api";
+import { globeShareUrl, IS_AIT } from "@/lib/ait";
+import { ownerKey } from "@/lib/toss-owner";
 import { giftParam } from "@/lib/gift-link";
 import { globePath, loadOwnerToken, saveOwnerToken } from "@/lib/owner-token";
 import { defaultTheme, itemWord, parseTheme, themeParts, toKind, type GlobeTheme, type ThemePart } from "@/lib/theme";
@@ -88,7 +89,8 @@ export default function OwnerFlow() {
     if (!id) return setError("나만의 ID를 정해 주세요.");
     if (!NICKNAME_PATTERN.test(id)) return setError(`ID는 ${NICKNAME_RULE}로 정해 주세요.`);
     const title = `${name}의 스노우볼`;
-    if (password.length < 4) return setError("비밀번호는 4자 이상으로 적어 주세요.");
+    // 앱인토스 번들은 비밀번호를 받지 않습니다(자체 로그인 금지). 토스 계정(주인 키)에 묶어 만듭니다 (lib/toss-owner.ts)
+    if (!IS_AIT && password.length < 4) return setError("비밀번호는 4자 이상으로 적어 주세요.");
 
     setError("");
     if (preview) {
@@ -99,9 +101,11 @@ export default function OwnerFlow() {
 
     setBusy(true);
     // 꾸민 값(트리 · 소품 · 받침대 · 눈)을 함께 저장합니다 (#10, PR #13). 명판 이름은 "닉네임의 스노우볼", ID 는 주소 · 로그인용입니다
-    const result = await createGlobe(id, password, title, theme);
+    const result = IS_AIT ? await createGlobeToss(id, await ownerKey(), title, theme) : await createGlobe(id, password, title, theme);
     if (!result.ok) {
       setBusy(false);
+      // 앱인토스: 남이 쓰는 ID 이거나, 예전에 비밀번호로 만든 ID 가 아직 이 토스 계정에 묶이지 않은 경우
+      if (IS_AIT && result.code === "nickname_taken") return setError("이미 쓰는 ID예요. 다른 ID를 정해 주세요.");
       return setError(result.message);
     }
     saveOwnerToken(result.data.nickname, result.data.owner_token, kind, result.data.slot);

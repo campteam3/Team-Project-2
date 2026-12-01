@@ -2,6 +2,7 @@
 // 모든 함수는 { ok: true, data } 또는 { ok: false, code, message } 를 돌려줍니다.
 // message 는 화면에 그대로 보여 줄 수 있는 안내 문구입니다.
 
+import { IS_AIT } from "./ait";
 import { getSupabase } from "./supabase";
 import type { GlobeKind } from "./theme";
 
@@ -66,7 +67,9 @@ const MESSAGES: Record<string, string> = {
   // 욕설이 들어 있으면 DB 가 막습니다 (목록은 supabase/migrations 의 banned_words). 닉네임 · 이름 · 메시지 모두 같은 안내를 씁니다
   banned_word: "금지어가 포함되어 있어 등록할 수 없어요. 다른 말로 적어 주세요.",
   too_many_requests: "잠시 뒤에 다시 달아 주세요. 한꺼번에 많이 달 수 없어요.",
-  invalid_owner_token: "다시 들어와 주세요. 닉네임과 비밀번호를 입력하면 돼요.",
+  // 앱인토스 번들에는 비밀번호가 없어 "내 스노우볼"에서 다시 열도록 안내합니다
+  invalid_owner_token: IS_AIT ? "다시 들어와 주세요. 내 스노우볼에서 다시 열면 돼요." : "다시 들어와 주세요. 닉네임과 비밀번호를 입력하면 돼요.",
+  invalid_toss_key: "토스 계정 정보를 받지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
   not_configured: "DB 연결 설정이 없어요. .env.local 을 확인해 주세요.",
   network: "연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요.",
 };
@@ -117,8 +120,35 @@ export const openGlobe = (nickname: string, password: string) =>
 export const getGlobe = (nickname: string, kind?: GlobeKind | null, slot?: number | null) =>
   call<Globe | null>("get_globe", { p_nickname: nickname, p_kind: kind ?? null, p_slot: slot ?? null });
 
+// 앱인토스 번들: 비밀번호 대신 주인 키(토스 식별키 또는 이 기기의 값, lib/toss-owner.ts)로 만들기 · 묶기 · 목록 (자체 로그인 금지, 2026-11-30)
+// 이미 있는 ID 로 더 만들 때는 그 ID 가 같은 주인 키에 묶여 있어야 합니다. 아니면 nickname_taken
+export async function createGlobeToss(
+  nickname: string,
+  key: string,
+  title?: string,
+  theme?: Record<string, unknown>,
+): Promise<Result<{ nickname: string; kind: GlobeKind; slot: number; owner_token: string }>> {
+  const result = await call<{ ok: boolean; reason?: string; nickname: string; kind: GlobeKind; slot: number; owner_token: string }>("create_globe_toss", {
+    p_nickname: nickname,
+    p_toss_key: key,
+    p_title: title?.trim() || null,
+    p_theme: theme ?? null,
+  });
+  if (result.ok && result.data.ok === false) return fail(result.data.reason ?? "network");
+  return result;
+}
+// 이 기기의 주인 토큰으로 그 ID 의 스노우볼을 주인 키에 묶습니다 (예전에 ID + 비밀번호로 만든 사람 옮기기)
+export async function linkToss(ownerToken: string, key: string): Promise<Result<{ nickname: string; linked: number }>> {
+  const result = await call<{ ok: boolean; reason?: string; nickname: string; linked: number }>("link_toss", { p_owner_token: ownerToken, p_toss_key: key });
+  if (result.ok && result.data.ok === false) return fail(result.data.reason ?? "network");
+  return result;
+}
+// 주인 키에 묶인 스노우볼 목록 (여러 ID 일 수 있어 항목마다 nickname 이 있습니다)
+export const openToss = (key: string) => call<{ ok: true; globes: AccountGlobe[] }>("open_toss", { p_toss_key: key });
+
 // ID + 비밀번호로 그 ID 의 스노우볼 목록과 각 주인 토큰을 받습니다 (내 스노우볼 목록)
-export type AccountGlobe = { kind: GlobeKind; slot: number; title: string; theme: Record<string, unknown>; ornament_count: number; owner_token: string };
+// nickname: 앱인토스의 목록(openToss)에서만 옵니다. 웹 목록은 모두 같은 ID 입니다
+export type AccountGlobe = { kind: GlobeKind; slot: number; title: string; theme: Record<string, unknown>; ornament_count: number; owner_token: string; nickname?: string };
 export type AccountResult = { ok: true; nickname: string; globes: AccountGlobe[] } | Exclude<OpenResult, { ok: true }>;
 export const openAccount = (nickname: string, password: string) =>
   call<AccountResult>("open_account", { p_nickname: nickname, p_password: password });

@@ -82,6 +82,8 @@ function addHtmlAliases(dir) {
 rmSync(path.join(root, "out"), { recursive: true, force: true }); // 지난 빌드의 파일이 섞이지 않게
 run("node scripts/compress-models.mjs");
 run("npx next build", { NEXT_PUBLIC_AIT: "1" });
+// 발표 자료용 시연 영상(public/demo-video.mp4, 웹 배포 주소에서만 엶)은 번들에 넣지 않습니다 (번들이 14MB 커지지 않게)
+rmSync(path.join(root, "out", "demo-video.mp4"), { force: true });
 flattenSegmentFiles(path.join(root, "out"));
 addHtmlAliases(path.join(root, "out"));
 run("npx ait build");
