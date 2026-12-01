@@ -12,6 +12,6 @@
 <p class="body" style="margin-top:20px;">메시지는 <b>주인 토큰</b>이 있어야만 전달<br>비밀번호 · 토큰은 <b>해시</b>로만 저장</p>
 </div>
 </div>
-<p class="pagenum"><span>Supabase snowglobe 스키마 · 배포 Vercel</span><span>4</span></p>
+<p class="pagenum"><span>Supabase snowglobe 스키마 · 배포 Vercel</span><span>5</span></p>
 <aside>(차명근 · 1분) 개발 관점에서 "어떻게 동작하나"를 한 장으로 보여 드리면 이렇습니다. 테이블은 네 개입니다. 스노우볼, 장식, 먼저 보내는 기념 메시지, 주인 토큰. 네 테이블 모두 RLS를 켜고 정책을 하나도 만들지 않아서, 브라우저에 노출되는 공개 키로는 테이블을 직접 읽을 수 없습니다. 화면은 lib/api.ts 한 파일을 거쳐 DB 함수 13개만 부릅니다. 길이 · 한도 · 금지어 · 비밀번호 잠금 같은 검사는 모두 이 함수 안에서 합니다. 그래서 화면을 우회해도 같은 검사를 통과해야 합니다.</aside>
 </section>
